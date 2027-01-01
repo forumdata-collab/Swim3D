@@ -3,13 +3,31 @@
 All notable changes to this fork are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] — 2027-01-01
+
+Five-stroke release: adds the underwater dolphin kick, a bilingual (English / written Traditional Chinese) interface, world-record tables and professional bilingual documentation.
 
 ### Added
 
-- GitHub Pages live demo on the `gh-pages` branch (`four-strokes.html` and the upstream freestyle viewer); the upstream `CNAME` (`swim3d.top`) is removed there.
-- README badges, live demo links and screenshots (`docs/screenshots/`).
-- `3D_Assets/swimmer-four-strokes.glb` compressed with `EXT_meshopt_compression` (5.21 MB → 2.39 MB); loaders need `MeshoptDecoder`. Same 4 clips, 171 bones, 3 skinned meshes, 73,978 triangles as the uncompressed export.
+- `five-strokes.html` — single-file bilingual teaching page: five-stroke switcher (breaststroke / backstroke / butterfly / freestyle 2-beat & 6-beat / underwater dolphin kick), 256-frame scrub, 8 phase ticks, 32 sub-event captions per stroke, measured joint angles, stroke breakdowns, workout, biomechanics, world-record tables and printable teaching sheet.
+- Underwater dolphin kick (fifth stroke) clip derived at runtime from the butterfly traveling wave and breaststroke streamline pose (256 frames, depth profile cruising at -0.65 m, breakout ascent); labelled in-page as derived, not motion capture.
+- Top-right **EN / 中文** switch for the whole page (captions, breakdowns, workout, biomechanics, records, print sheet, ARIA labels, document title); language persists via `localStorage` and `?lang=en|zh`.
+- Long-course 50 m world-record top-3 tables (men / women, four strokes), verified 2027-01-01.
+- `src/i18n62.js` — bilingual string tables, plus updated frontend sources (`src/app62.js`, `src/index-full.html`, `src/data256.js`).
+- `README.md` (English) and `README.zh-Hant.md` (Traditional Chinese) — cross-linked bilingual documentation.
+- `screenshots/` — four UI screenshots (dolphin kick, breakout, English UI, mobile).
+- `docs/DEVLOG.md` — development log (four-stroke era archived); `docs/README-FOUR-STROKES.md` — previous integration notes.
+- `scripts/verify-five-strokes.mjs` — headless verification script for the five-stroke page.
+
+### Changed
+
+- `3D_Assets/swimmer-four-strokes.glb` — re-exported with five actions (freestyle 2-beat included).
+- `NOTICE.md` — modification list extended with the fifth stroke, bilingual UI and world-record tables.
+- GitHub Pages demo leader is now `five-strokes.html`.
+
+### Removed
+
+- `four-strokes.html`, `PROJECT-README.md`, `README-FOUR-STROKES.md` (archived under `docs/`), `docs/screenshots/`.
 
 ## [1.0.0] — 2027-01-01
 
@@ -39,4 +57,5 @@ First fork release: four-strokes extension on top of upstream Swim3D (`rene78/Sw
 - `LICENSE` (LGPL-2.1, upstream copy).
 - Upstream assets `3D_Assets/Swimmer.blend`, `3D_Assets/swimmer.glb`, and the upstream freestyle viewer (`index.html`, `js/`, `css/`, `img/`).
 
+[2.0.0]: https://github.com/forumdata-collab/Swim3D/releases/tag/v2.0.0
 [1.0.0]: https://github.com/forumdata-collab/Swim3D/releases/tag/v1.0.0

@@ -1,17 +1,35 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
+import { STR, STROKE_LABEL, TEMPO_EN, ANKLE_EN, DATA_EN, TIPS_EN, DOLPHIN,
+  BREAKDOWN_EXTRA, workoutHTMLEn, biomechHTMLEn, compareHTMLEn, fifthHTMLEn,
+  injuryHTMLEn, recordsHTML } from './i18n62.js';
+
+// Language: ?lang=en|zh > localStorage > zh (written Traditional Chinese).
+const _params0 = new URLSearchParams(location.search);
+let LANG = _params0.get('lang') || '';
+if (LANG !== 'en' && LANG !== 'zh') {
+  try { LANG = localStorage.getItem('swim3d_lang') || 'zh'; } catch (e) { LANG = 'zh'; }
+}
+if (LANG !== 'en') LANG = 'zh';
+const T = () => STR[LANG];
 
 window.__errors = [];
 window.addEventListener('error', (e) => {
   window.__errors.push(String(e.message || e.error || e));
   const el = document.getElementById('err');
   el.style.display = 'block';
-  el.textContent = '發生錯誤：' + window.__errors.join('\n');
+  el.textContent = T().errorPrefix + window.__errors.join('\n');
 });
 
 const DATA = window.SWIM_DATA;
-const NFRAMES = 256, FPS = 64; // 1x = 4 s per cycle
+DATA.strokes.dolphin = DOLPHIN.zh; // 5th stroke data injected at app layer
+const NFRAMES = 256, FPS = 64; // 1x = 4 s per cycle (back slowed, below)
+// Back-arm audit (2027-01-01, user: hand weird + too fast): backstroke
+// plays at 0.80x the other strokes, so 1x = 5.0 s/cycle and the
+// default 0.5x slow-motion = 10.0 s/cycle. Frame count/scrub/captions
+// unchanged (still 256 frames); only wall-clock rate differs.
+const STROKE_RATE = { breast: 1, back: 0.80, fly: 1, free: 1, dolphin: 1 };
 const params = new URLSearchParams(location.search);
 const state = {
   stroke: params.get('stroke') || 'breast',
@@ -19,6 +37,7 @@ const state = {
   playing: params.get('paused') !== '1',
   speed: 0.5,
   view: params.get('view') || 'iso',
+  kick: params.get('kick') === '2' ? '2' : '6', // freestyle 2-beat/6-beat
 };
 const opt = {
   wet: params.get('wet') !== '0',
@@ -83,9 +102,10 @@ controls.maxDistance = 9;
 const VIEWS = { iso: [2.3, 1.5, 2.7], side: [0.1, 0.05, 3.9], front: [3.9, 0.05, 0], top: [0.1, 3.9, 0.85] };
 function setView(name) {
   state.view = name;
-  const p = (VIEWS[name] || VIEWS.iso).slice();
+  const dy = state.stroke === 'dolphin' ? -0.26 : 0; // frame -0.65m cruise depth
+  const p = (VIEWS[name] || VIEWS.iso).slice(); p[1] += dy;
   const zoom = parseFloat(params.get('zoom') || '1');
-  const tg = [parseFloat(params.get('tx') || '0.1'), parseFloat(params.get('ty') || '-0.12'),
+  const tg = [parseFloat(params.get('tx') || '0.1'), parseFloat(params.get('ty') || String(-0.12 + dy)),
               parseFloat(params.get('tz') || '0')];
   for (let i = 0; i < 3; i++) p[i] = tg[i] + (p[i] - tg[i]) * zoom;
   camera.position.set(p[0], p[1], p[2]);
@@ -159,7 +179,7 @@ function buildPool() {
     new THREE.PlaneGeometry(4.6, 2.2),
     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85 }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1.15;
+  floor.position.y = -1.70; // deepened for dolphin -0.65m cruise (agy P0)
   floor.receiveShadow = true;
   g.add(floor);
   // soft contact shadow under swimmer (cheap, no shadow map)
@@ -171,7 +191,7 @@ function buildPool() {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.1),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(0.05, -1.14, 0);
+  shadow.position.set(0.05, -1.69, 0);
   g.add(shadow);
   // lane ropes: segmented floats (instanced, alternating colours)
   const floatGeo = new THREE.SphereGeometry(0.038, 10, 8);
@@ -279,7 +299,7 @@ function wetShader(mat, kind) {
                  * sin(vWPos.z*44.0 - uTime*1.1 + sin(vWPos.y*30.0));
         float caust = pow(max(ca, 0.0), 3.0) * smoothstep(0.03, -0.18, vWPos.y);
         diffuseColor.rgb += caust * vec3(0.10,0.16,0.18) * uWet * clamp(vWNormal.y, 0.0, 1.0);
-        float fogF = smoothstep(0.0, -0.60, vWPos.y) * 0.24 * uWet;
+        float fogF = smoothstep(0.0, -1.15, vWPos.y) * 0.24 * uWet;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.34,0.44), fogF);
         ` : `
         vec3 Vv = normalize(cameraPosition - vWPos);
@@ -290,7 +310,7 @@ function wetShader(mat, kind) {
         float ca = sin(vWPos.x*38.0 + uTime*1.4 + sin(vWPos.z*33.0 + uTime*0.7))
                  * sin(vWPos.z*44.0 - uTime*1.1 + sin(vWPos.y*30.0));
         diffuseColor.rgb += pow(max(ca,0.0),3.0) * smoothstep(0.03,-0.18,vWPos.y) * vec3(0.08,0.13,0.15) * uWet;
-        float fogF = smoothstep(0.0, -0.60, vWPos.y) * 0.42 * uWet;
+        float fogF = smoothstep(0.0, -1.15, vWPos.y) * 0.42 * uWet;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10,0.34,0.44), fogF);
         `))
       .replace('#include <roughnessmap_fragment>',
@@ -360,7 +380,7 @@ function b64ToBuffer(b64) {
 }
 async function gunzipToBuffer(b64) {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('此瀏覽器唔支援 DecompressionStream，請用較新版本 Chrome/Safari 開啟');
+    throw new Error(T().noDecomp);
   }
   const stream = new Blob([b64ToBuffer(b64)]).stream()
     .pipeThrough(new DecompressionStream('gzip'));
@@ -370,11 +390,13 @@ async function gunzipToBuffer(b64) {
 let model = null, mixer = null, actions = {}, boneByName = {};
 let ghostModel = null, ghostMixer = null, ghostActions = {};
 let skeletonHelper = null;
-const STROKE_KEYS = ['breast', 'back', 'fly', 'free'];
+const STROKE_KEYS = ['breast', 'back', 'fly', 'free', 'dolphin'];
 function pickActions(gltf, mx) {
   const out = {};
   for (const clip of gltf.animations) {
-    const key = STROKE_KEYS.find(k => clip.name.toLowerCase().includes(k));
+    const nm = clip.name.toLowerCase();
+    const key = nm.includes('free2') ? 'free2'
+      : STROKE_KEYS.find(k => nm.includes(k));
     if (key && !out[key]) {
       const a = mx.clipAction(clip);
       a.setLoop(THREE.LoopRepeat, Infinity);
@@ -383,6 +405,116 @@ function pickActions(gltf, mx) {
     }
   }
   return out;
+}
+
+// ---- Fifth stroke: runtime-derived underwater dolphin kick clip ----
+// Synthesized from butterfly traveling wave + breaststroke streamline
+// (agy high review): arms/head/face locked streamlined, trunk wave
+// damped, legs time-warped x2 (4 kicks/cycle) with amplitude envelope,
+// root depth profile to -0.65 m cruise and breakout ascent, seamless
+// loop. Morphs split: upper-body locked, lower/core follow the kick.
+const DOLPHIN_DEPTH = [[0,-0.18],[12,-0.45],[25,-0.65],[63,-0.62],[78,-0.42],[90,-0.18],[100,-0.18]];
+const DOLPHIN_PITCH = [[0,-6],[12,-14],[25,-4],[38,2],[50,-2],[63,1],[78,11],[90,6],[100,-6]];
+const DOLPHIN_ENV = [[0,0.30],[12,0.70],[25,1],[63,1],[78,0.95],[90,0.55],[100,0.30]];
+function profileAt(pts, p) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, va] = pts[i], [b, vb] = pts[i + 1];
+    if (p >= a && p <= b) { const u = (p - a) / (b - a); return va + (vb - va) * (0.5 - 0.5 * Math.cos(u * Math.PI)); }
+  }
+  return pts[pts.length - 1][1];
+}
+function sampleTrack(track, frame, itemSize, isQuat, out) {
+  // Generic time-based sampling: source tracks may have fewer keys
+  // (constant position tracks are exported with 2 keys).
+  const f = ((frame % 256) + 256) % 256;
+  const time = f / FPS, times = track.times;
+  let i0 = 0;
+  while (i0 < times.length - 2 && times[i0 + 1] < time) i0++;
+  const i1 = Math.min(i0 + 1, times.length - 1);
+  const span = times[i1] - times[i0];
+  const u = span > 0 ? Math.min(1, Math.max(0, (time - times[i0]) / span)) : 0;
+  const v = track.values;
+  if (isQuat) {
+    const q0 = new THREE.Quaternion(v[i0*4], v[i0*4+1], v[i0*4+2], v[i0*4+3]);
+    const q1 = new THREE.Quaternion(v[i1*4], v[i1*4+1], v[i1*4+2], v[i1*4+3]);
+    if (q0.dot(q1) < 0) q1.set(-q1.x, -q1.y, -q1.z, -q1.w); // hemisphere continuity
+    q0.slerp(q1, u); out.set(q0.x, q0.y, q0.z, q0.w);
+  } else {
+    for (let k = 0; k < itemSize; k++) out[k] = v[i0*itemSize+k] + (v[i1*itemSize+k] - v[i0*itemSize+k]) * u;
+  }
+  return out;
+}
+const LOCK_RE = /shoulder|upper_arm|forearm|hand|palm|thumb|f_|breast|ear|eye|lid|brow|nose|cheek|lip|jaw|chin|teeth|tongue|forehead|temple|spine00[456]/;
+const LEG_RE = /pelvis|thigh|shin|foot|toe/;
+const MORPH_WAVE_RE = /quad|calf|glute|hip_crease|ankle|oblique|hamstring|knee|abs/;
+const MORPH_NAMES = ['delt_L','biceps_L','triceps_L','pec_L','lat_L','quad_L','calf_L','glute_L','shoulder_corr_L','shoulder_front_L','shoulder_back_L','elbow_corr_L','hip_crease_L','ankle_corr_L','forearm_L','trap_L','oblique_L','hamstring_L','armpit_corr_L','knee_corr_L','delt_R','biceps_R','triceps_R','pec_R','lat_R','quad_R','calf_R','glute_R','shoulder_corr_R','shoulder_front_R','shoulder_back_R','elbow_corr_R','hip_crease_R','ankle_corr_R','forearm_R','trap_R','oblique_R','hamstring_R','armpit_corr_R','knee_corr_R','abs'];
+function buildDolphinClip(gltf) {
+  const byName = {};
+  for (const c of gltf.animations) byName[c.name.toLowerCase()] = c;
+  const breast = byName.breast, fly = byName.fly;
+  if (!breast || !fly) return null;
+  const bMap = {}, fMap = {};
+  breast.tracks.forEach(t => bMap[t.name] = t);
+  fly.tracks.forEach(t => fMap[t.name] = t);
+  const times = new Float32Array(257);
+  for (let i = 0; i <= 256; i++) times[i] = i / FPS;
+  const tracks = [];
+  const _a = new THREE.Quaternion(), _b = new THREE.Quaternion(), _c = new THREE.Quaternion();
+  const tmp = new Float32Array(64);
+  for (const ft of fly.tracks) {
+    const name = ft.name, bt = bMap[name];
+    if (!bt) continue;
+    const isQuat = name.endsWith('.quaternion');
+    const itemSize = ft.getValueSize();
+    const values = new Float32Array(257 * itemSize);
+    const isMorph = itemSize === 41;
+    const bone = name.split('.')[0];
+    const isRoot = bone === 'DEF-spine';
+    const isLock = !isMorph && LOCK_RE.test(bone);
+    const isLeg = !isMorph && LEG_RE.test(bone);
+    const isArm = /shoulder|upper_arm|forearm|hand/.test(bone);
+    for (let i = 0; i <= 256; i++) {
+      const p = i / 256 * 100, env = profileAt(DOLPHIN_ENV, p);
+      const dst = values.subarray(i * itemSize, (i + 1) * itemSize);
+      if (isMorph) {
+        const bv = sampleTrack(bt, 0, itemSize, false, new Float32Array(itemSize));
+        const fv = sampleTrack(ft, i * 2, itemSize, false, new Float32Array(itemSize));
+        for (let k = 0; k < itemSize; k++)
+          dst[k] = MORPH_WAVE_RE.test(MORPH_NAMES[k] || '') ? bv[k] + (fv[k] - bv[k]) * env : bv[k];
+      } else if (isRoot && !isQuat) {
+        sampleTrack(bt, 0, itemSize, false, tmp);
+        dst[0] = tmp[0]; dst[1] = profileAt(DOLPHIN_DEPTH, p); dst[2] = tmp[2];
+      } else if (isRoot && isQuat) {
+        sampleTrack(bt, 0, 4, true, _a);
+        _c.setFromAxisAngle(new THREE.Vector3(0, 0, 1),
+          (profileAt(DOLPHIN_PITCH, p) + 4) * Math.PI / 180);
+        _c.multiply(_a); dst.set([_c.x, _c.y, _c.z, _c.w]);
+      } else if (isQuat) {
+        sampleTrack(bt, 0, 4, true, _a); // streamline / straight-leg constant
+        if (isLock) {
+          _b.copy(_a);
+          if (isArm) { // breakout micro-open 88-95%, smooth return by 100%
+            const open = p >= 88 && p <= 100 ? Math.sin((p - 88) / 12 * Math.PI) * 0.35 : 0;
+            if (open > 0) { sampleTrack(bt, 64, 4, true, _c); _b.slerp(_c, open); }
+          }
+        } else if (isLeg) {
+          sampleTrack(ft, i * 2, 4, true, _b); _a.slerp(_b, env); _b.copy(_a);
+        } else { // trunk spine001-003: damped fly wave, breathing removed
+          sampleTrack(ft, i * 2, 4, true, _b); _a.slerp(_b, 0.55 * env + 0.2); _b.copy(_a);
+        }
+        dst.set([_b.x, _b.y, _b.z, _b.w]);
+      } else {
+        // local position tracks: lock = breast constant, wave = warped fly
+        if (isLock) sampleTrack(bt, 0, itemSize, false, dst);
+        else sampleTrack(ft, i * 2, itemSize, false, dst);
+      }
+    }
+    const TrackCls = isQuat ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack;
+    tracks.push(new TrackCls(name, times, values));
+  }
+  const clip = new THREE.AnimationClip('dolphin', 4, tracks);
+  window.__dolphinTracks = tracks.length;
+  return clip;
 }
 function findBones(root) {
   const map = {};
@@ -405,9 +537,11 @@ async function loadModel() {
   scene.add(model);
   mixer = new THREE.AnimationMixer(model);
   actions = pickActions(gltf, mixer);
+  const dolphinClip = buildDolphinClip(gltf);
+  if (dolphinClip) { const a = mixer.clipAction(dolphinClip); a.setLoop(THREE.LoopRepeat, Infinity); actions.dolphin = a; }
   boneByName = findBones(model);
   window.__boneCount = Object.keys(boneByName).length;
-  window.__clips = gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2));
+  window.__clips = gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2)).concat(['dolphin:4.00']);
   skeletonHelper = new THREE.SkeletonHelper(model);
   skeletonHelper.material.depthTest = false;
   skeletonHelper.renderOrder = 7;
@@ -432,6 +566,8 @@ async function loadModel() {
   scene.add(ghostModel);
   ghostMixer = new THREE.AnimationMixer(ghostModel);
   ghostActions = pickActions(g2, ghostMixer);
+  const ghostDolphin = buildDolphinClip(g2);
+  if (ghostDolphin) { const a = ghostMixer.clipAction(ghostDolphin); a.setLoop(THREE.LoopRepeat, Infinity); ghostActions.dolphin = a; }
 }
 
 const GHOST_ERR = {
@@ -439,19 +575,25 @@ const GHOST_ERR = {
   back:   { label: '錯誤對照：坐姿屈髖、頭抬高', pitch: -0.14, dy: -0.05 },
   fly:    { label: '錯誤對照：抬頭出水、腰塌髖沉', pitch: 0.15, dy: -0.09 },
   free:   { label: '錯誤對照：抬頭望前、肘下沉', pitch: 0.10, dy: -0.04 },
+  dolphin:{ label: '錯誤對照：抬頭過早、深度過淺（受興波阻力）', pitch: 0.18, dy: 0.22 },
 };
+function actionKey() {
+  return state.stroke === 'free' && state.kick === '2' ? 'free2' : state.stroke;
+}
 function setStrokeAction() {
   for (const k in actions) actions[k].stop();
   for (const k in ghostActions) ghostActions[k].stop();
-  if (actions[state.stroke]) actions[state.stroke].play();
-  if (ghostActions[state.stroke]) ghostActions[state.stroke].play();
+  const ak = actionKey();
+  if (actions[ak]) actions[ak].play();
+  if (ghostActions[ak]) ghostActions[ak].play();
   const err = GHOST_ERR[state.stroke];
   if (ghostModel) {
     ghostModel.rotation.z = err.pitch;
     ghostModel.position.y = err.dy;
   }
   const gl = document.getElementById('ghostLabel');
-  if (gl) gl.textContent = err.label;
+  const GHOST_EN = { breast:'Error ghost: head lifted too high, hips sunk', back:'Error ghost: seated hip flexion, head lifted', fly:'Error ghost: head lifted out, lumbar sag hips sunk', free:'Error ghost: head lifted looking forward, elbow dropped', dolphin:'Error ghost: head lifted too early, too shallow (wave drag)' };
+  if (gl) gl.textContent = LANG === 'en' ? GHOST_EN[state.stroke] : err.label;
 }
 function applyTime() {
   const time = state.t / FPS;
@@ -533,7 +675,9 @@ function updateGuides() {
     jointVel[tag] = _v1.clone();
     prevPos[tag] = p.clone();
     const speed = _v1.length();
-    const show = opt.guides && p.y < 0.06 && speed > 0.45;
+    const dolphinHand = state.stroke === 'dolphin' && tag.startsWith('hand');
+    const thresh = state.stroke === 'dolphin' ? 0.75 : 0.45;
+    const show = opt.guides && !dolphinHand && p.y < 0.06 && speed > thresh;
     arrow.visible = show;
     if (show) {
       arrow.position.copy(p);
@@ -545,6 +689,8 @@ function updateGuides() {
   model.updateMatrixWorld(true);
   const pelvis = boneWorld(/pelvis|hips|root/i, new THREE.Vector3());
   const head = boneWorld(/^head|head$/i, new THREE.Vector3());
+  rollAxisLine.visible = state.stroke !== 'dolphin';
+  rollAxisEnds.forEach(s2 => s2.visible = state.stroke !== 'dolphin');
   if (pelvis && head) {
     _v1.copy(head).sub(pelvis).normalize();
     const pos = rollAxisLine.geometry.attributes.position;
@@ -630,6 +776,40 @@ function emitParticles(seedOnly) {
         : 0.012 + Math.random() * 0.024;
     }
   }
+  // Freestyle roll-breathing exhale bubbles (Gemini standard +
+  // agy high audit 2027-01-01): underwater exhale ~75% of cycle
+  // (f82-f17 = 192/256f) as a steady stream of SMALL bubbles from
+  // mouth/nose, accelerating to a finish burst as R pushes/exits
+  // (f236-f8), tapering to zero before the mouth clears (f33-53
+  // inhale, one goggle under); no bubbles while inhaling/returning.
+  if (state.stroke === 'free' && model) {
+    const f = ((state.t % NFRAMES) + NFRAMES) % NFRAMES;
+    let rate = 0;
+    if (f >= 82 && f <= 235) rate = 9;                    // steady trickle
+    else if (f > 235) rate = 9 + (f - 235) / 20 * 8;      // ramp up
+    else if (f <= 8) rate = 20;                           // finish burst
+    else if (f <= 17) rate = 20 * (1 - (f - 8) / 9);      // taper, stop
+    if (rate > 0) {
+      const jaw = boneWorld(/jaw/i, new THREE.Vector3());
+      if (jaw && jaw.y < -0.01) {
+        let n = rate * (seedOnly ? 3.0 : 0.05);
+        while (n > 0) {
+          if (n < 1 && Math.random() > n) break;
+          n -= 1;
+          const k = pCursor; pCursor = (pCursor + 1) % PMAX;
+          pPos.set([jaw.x - 0.03 + (Math.random() - 0.5) * 0.03,
+                    jaw.y - 0.04 + (Math.random() - 0.5) * 0.03,
+                    jaw.z + 0.02 + (Math.random() - 0.5) * 0.03], k * 3);
+          pVel.set([-0.18 - Math.random() * 0.12,
+                    0.22 + Math.random() * 0.22,
+                    (Math.random() - 0.5) * 0.06], k * 3);
+          pKind[k] = 0;
+          pLife[k] = 0.8 + Math.random() * 0.9;
+          pSize[k] = 0.008 + Math.random() * 0.012;  // small bubbles
+        }
+      }
+    }
+  }
 }
 function updateParticles(dt) {
   if (!particlePoints) return;
@@ -665,7 +845,8 @@ function updateParticles(dt) {
 const $ = (id) => document.getElementById(id);
 const BREATH = {
   breast: { win: [0.44, 0.59], amp: 0.055 }, back: { win: [0.58, 0.82], amp: 0.045 },
-  fly: { win: [0.44, 0.63], amp: 0.060 }, free: { win: [0.08, 0.33], amp: 0.050 },
+  fly: { win: [0.44, 0.63], amp: 0.060 }, free: { win: [0.09, 0.25], amp: 0.050 },
+  dolphin: { win: [0.90, 1.0], amp: 0.020 },
 };
 function breathAmount() {
   const b = BREATH[state.stroke];
@@ -676,13 +857,24 @@ function breathAmount() {
   return Math.max(0, 0.35 - d * 1.4);
 }
 let lastFrameShown = -1;
+function strokeData(key) {
+  if (key === 'dolphin') return DOLPHIN[LANG];
+  const base = DATA.strokes[key];
+  if (LANG !== 'en') return base;
+  const en = DATA_EN[key];
+  return { ...base, label: STROKE_LABEL.en[key],
+    frames: base.frames.map((f, i) => ({ ...f, name: en.frames[i][0], tick: en.frames[i][1],
+      breath: en.frames[i][2], pos: en.frames[i][3], tip: en.frames[i][4] })),
+    events: base.events.map((e, i) => [e[0], en.events[i], TEMPO_EN[e[2]] || e[2]]),
+    errors: en.errors, velocityNotes: en.velocityNotes };
+}
 function eventAt(stroke, pct) {
   let ev = stroke.events[stroke.events.length - 1];
   for (const e of stroke.events) if (pct >= e[0]) ev = e;
   return ev;
 }
 function updateCaption(force) {
-  const stroke = DATA.strokes[state.stroke];
+  const stroke = strokeData(state.stroke);
   const idx = Math.floor(state.t) % NFRAMES;
   if (!force && idx === lastFrameShown) return;
   lastFrameShown = idx;
@@ -690,32 +882,44 @@ function updateCaption(force) {
   const fr = stroke.frames[m.anchor];
   const pct = idx / NFRAMES * 100;
   const ev = eventAt(stroke, pct);
-  $('frameTag').textContent = `${stroke.label} · 第 ${idx + 1}/256 幀 · ${fr.name}`;
-  $('capTitle').textContent = `${stroke.label} 第 ${idx + 1}/256 幀（週期 ${pct.toFixed(0)}%）：${ev[1]}（${ev[2]}）`;
-  $('capTip').textContent = `關鍵相位「${fr.name}」：${fr.tip}`;
-  $('capMeta').textContent =
-    `呼吸：${fr.breath}　|　手腳位置：${fr.pos}　|　設計：軀幹俯仰 ${fr.pitch}°、滾轉 ${fr.roll}、髖部 ${fr.hip}cm`;
+  $('frameTag').textContent = T().frameTag(STROKE_LABEL[LANG][state.stroke], idx, fr.name);
+  $('capTitle').textContent = T().capTitle(STROKE_LABEL[LANG][state.stroke], idx, pct, ev[1], ev[2]);
+  $('capTip').textContent = T().capTip(fr.name, fr.tip);
+  $('capMeta').textContent = T().capMeta(fr.breath, fr.pos, fr.pitch, fr.roll, fr.hip);
   const a = m.angles, fg = m.fingers;
-  const chips = [
+  const en = LANG === 'en';
+  const chips = en ? [
+    `L shoulder ${a.L.shoulder}° / L elbow ${a.L.elbow}°`,
+    `R shoulder ${a.R.shoulder}° / R elbow ${a.R.elbow}°`,
+    `L hip ${a.L.hip}° / L knee ${a.L.knee}°`,
+    `R hip ${a.R.hip}° / R knee ${a.R.knee}°`,
+    `Trunk pitch ${m.pitch}°`,
+    `Shoulder roll ${Math.abs(m.rollUp)}° / Hip roll ${Math.abs(m.rollLo)}°`,
+    state.stroke === 'dolphin' ? `Hip depth ${m.hipCm} cm` : `Hip height ${m.hipCm} cm`,
+    `L fingers spread ${fg.L.spread}° flex ${fg.L.curl}° palm ${fg.L.palm_pitch}°`,
+    `R fingers spread ${fg.R.spread}° flex ${fg.R.curl}° palm ${fg.R.palm_pitch}°`,
+    `Chest expansion ${(breathAmount() * BREATH[state.stroke].amp * 100).toFixed(1)}%`,
+  ] : [
     `左肩 ${a.L.shoulder}° / 左肘 ${a.L.elbow}°`,
     `右肩 ${a.R.shoulder}° / 右肘 ${a.R.elbow}°`,
     `左髖 ${a.L.hip}° / 左膝 ${a.L.knee}°`,
     `右髖 ${a.R.hip}° / 右膝 ${a.R.knee}°`,
     `軀幹俯仰 ${m.pitch}°`,
     `肩滾轉 ${Math.abs(m.rollUp)}° / 髖滾轉 ${Math.abs(m.rollLo)}°`,
-    `髖高 ${m.hipCm}cm`,
+    state.stroke === 'dolphin' ? `髖部深度 ${m.hipCm}cm` : `髖高 ${m.hipCm}cm`,
     `左手指張開 ${fg.L.spread}° 屈曲 ${fg.L.curl}° 掌面 ${fg.L.palm_pitch}°`,
     `右手指張開 ${fg.R.spread}° 屈曲 ${fg.R.curl}° 掌面 ${fg.R.palm_pitch}°`,
     `胸廓擴張 ${(breathAmount() * BREATH[state.stroke].amp * 100).toFixed(1)}%`,
   ];
-  if (m.headYaw) chips.push(`頭側轉 ${m.headYaw}°`);
+  if (m.headYaw) chips.push(LANG === 'en' ? `Head turn ${m.headYaw}°` : `頭側轉 ${m.headYaw}°`);
+  if (state.stroke === 'free') chips.push(kickBeatLabel(idx));
   $('capChips').innerHTML = chips.map(c => `<span class="chip">${c}</span>`).join('');
 }
 function buildTicks() {
-  const stroke = DATA.strokes[state.stroke];
+  const stroke = strokeData(state.stroke);
   $('ticks').innerHTML = stroke.anchorPhasePct.map((pct, i) =>
     `<button class="tick" style="left:${pct}%" data-pct="${pct}" ` +
-    `title="${stroke.frames[i].name}">${i + 1}<span>${stroke.frames[i].name.split('／')[0]}</span></button>`
+    `title="${stroke.frames[i].name}" aria-label="${stroke.frames[i].name}">${i + 1}<span>${stroke.frames[i].tick || stroke.frames[i].name.split('／')[0]}</span></button>`
   ).join('');
   document.querySelectorAll('#ticks .tick').forEach(b =>
     b.addEventListener('click', () => {
@@ -724,54 +928,247 @@ function buildTicks() {
     }));
 }
 
+// Freestyle kick beat indicator (agy Neon-high grid 2027-01-01):
+// 6-beat troughs L f109(beat1 heavy)/193(3)/23(5), R f237(4 heavy)/
+// 65(6)/151(2); downbeat velocity peaks at entries f98/f226.
+// 2-beat: only diagonal beats L f109 / R f237, streamline between.
+function kickBeatLabel(f) {
+  if (LANG === 'en') {
+    if (state.kick === '2') {
+      if (f >= 72 && f <= 119) return '2-beat: beat 1 left heavy ↔ right hand entry';
+      if (f >= 200 && f <= 247) return '2-beat: beat 2 right heavy ↔ left hand entry';
+      return '2-beat: streamline glide (no stopping/scissoring while breathing)';
+    }
+    const beatsEn = [[23, 5, 'left light'], [65, 6, 'right light (kicking while breathing)'],
+      [109, 1, 'left heavy ↔ right entry'], [151, 2, 'right light'],
+      [193, 3, 'left light'], [237, 4, 'right heavy ↔ left entry']];
+    for (const [tr, n, label] of beatsEn) {
+      const d = ((f - tr) % 256 + 256) % 256;
+      if (d <= 10 || d >= 234) return `6-beat: beat ${n} ${label}`;
+    }
+    return '6-beat: 1-2-3 / 4-5-6, beats 1 & 4 heavy diagonal';
+  }
+  if (state.kick === '2') {
+    if (f >= 72 && f <= 119) return '二拍打腿：第1拍 左腳重拍 ↔ 右手入水';
+    if (f >= 200 && f <= 247) return '二拍打腿：第2拍 右腳重拍 ↔ 左手入水';
+    return '二拍打腿：流線滑行（換氣不停腳、不剪刀）';
+  }
+  const beats = [[23, 5, '左腳輕拍'], [65, 6, '右腳輕拍（換氣中維持打腿）'],
+    [109, 1, '左腳重拍 ↔ 右手入水'], [151, 2, '右腳輕拍'],
+    [193, 3, '左腳輕拍'], [237, 4, '右腳重拍 ↔ 左手入水']];
+  for (const [tr, n, label] of beats) {
+    const d = ((f - tr) % 256 + 256) % 256;
+    if (d <= 10 || d >= 234) return `六拍打腿：第${n}拍 ${label}`;
+  }
+  return '六拍打腿：1-2-3／4-5-6，第1、4拍重拍對角';
+}
+
+// ---------- variable-pace workout (Gemini shares + agy high audit) ----------
+// 1800m standard; 1200m condensed / 2400m advanced keep proportions,
+// alternating sets stay even-count. RPE = subjective effort 1-10.
+const WORKOUT = {
+  intro: '目標：練二拍（長距離省力）↔六拍（加速衝刺）變速切換。對角原則全程不變——右手入水左腳重拍、左手入水右腳重拍；換氣時腳不停、不剪刀。距離按25m池，RPE 為主觀用力（1最輕、10全力）。',
+  rows1800: [
+    ['熱身 300m', '200m自由輕鬆二拍＋100m仰泳／蛙泳交替', '3–4', '連續，或每100m休15–20秒', '長划、穩吐氣，喚醒對角節奏'],
+    ['分解 400m（8×50m）', '四式分解各2×50m（25m分解＋25m游）：①前交叉對角拍 ②單臂自由 ③六踢切換 ④2轉6變速', '4–5', '每50m休15–20秒', '入水該瞬間對側腳先重拍；雙腳窄幅不剪刀'],
+    ['主項A 4×100m', '每100m：前75m二拍巡航＋後25m六拍加速', '5–6 → 8', '每100m休25–30秒', '75m轉牆即換六拍，切勿縮短划幅'],
+    ['主項B 8×50m', '奇數50m二拍輕鬆、偶數50m六拍快游，交替', '4–5／8–8.5', '奇數後休15–20秒、偶數後休25–30秒', '拉開省力與加速的對比，換氣維持打腿'],
+    ['瞬時速度 6×25m', '六拍全速', '8.5–9', '每25m休30–40秒', '第1、4拍錨定入水，切勿亂踢搶頻'],
+    ['緩和 150m', '輕鬆二拍＋仰泳開肩', '2–3', '連續', '放鬆肩頸、排走乳酸'],
+  ],
+  variants: [
+    ['熱身', '200m', '300m', '400m', '3–4'],
+    ['分解（對角／單臂／六踢切換／2轉6）', '4×50m＝200m', '8×50m＝400m', '10×50m＝500m', '4–5'],
+    ['主項A（前75二拍＋後25六拍）', '3×100m＝300m', '4×100m＝400m', '6×100m＝600m', '5–6→8'],
+    ['主項B（奇二拍輕／偶六拍快）', '6×50m＝300m', '8×50m＝400m', '10×50m＝500m', '4–5／8–8.5'],
+    ['瞬時速度（六拍全速）', '4×25m＝100m', '6×25m＝150m', '8×25m＝200m', '8.5–9'],
+    ['緩和', '100m', '150m', '200m', '2–3'],
+    ['總距離', '1200m', '1800m', '2400m', '—'],
+  ],
+  drills: [
+    '前交叉對角拍：前手伸直等候，移臂手入水該瞬間先用對側腳打一下重拍（右手入水→左腳、左手入水→右腳），滑行時雙腳流線不胡亂踢。',
+    '單臂自由（25m右／25m左）：非划水手前伸，孤立感受單側對角反扭力，何處換氣剪刀一試便知。',
+    '六踢切換：側身窄幅打六拍（檢查雙腳於身體寬度之內、呼吸放鬆），一划轉去另一側，轉身該划用重拍錨定。',
+    '2轉6變速：25m二拍＋25m六拍交替，預演主項A／B的換檔，換氣全程不停腳。',
+  ],
+  safety: [
+    '肩部：前肩有夾痛即降速；入水保持肩寬軌道不越過中線，靠髖滾轉30–40°減壓。',
+    '切勿憋氣：25m衝刺都切勿全程憋氣或過度限制呼吸，水下連續吐氣、每2–3划正常吸氣，防淺水昏厥，獨自游尤其要小心。',
+    '腳抽筋／腰：踝放鬆鞭打切勿鎖死，核心輕收不塌腰；小腿抽筋即轉二拍輕鬆或休息補水。',
+    '有痛即停：課表為教學示範，下水請在教練指導及安全水域進行。',
+  ],
+};
+function workoutHTML(printMode) {
+  const tbl = (head, rows) => '<div class="tblwrap"><table><tr>' +
+    head.map(h => `<th>${h}</th>`).join('') + '</tr>' +
+    rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') +
+    '</table></div>';
+  return `<p>${WORKOUT.intro}</p>` +
+    '<h4>標準版 1800m</h4>' +
+    tbl(['階段', '內容', 'RPE', '休息', '重點'], WORKOUT.rows1800) +
+    '<h4>精簡 1200m／標準 1800m／進階 2400m 對照</h4>' +
+    tbl(['階段', '精簡1200m', '標準1800m', '進階2400m', 'RPE'], WORKOUT.variants) +
+    '<h4>分解練習要點</h4><ol>' + WORKOUT.drills.map(e => `<li>${e}</li>`).join('') + '</ol>' +
+    '<h4>安全提示</h4><ol>' + WORKOUT.safety.map(e => `<li>${e}</li>`).join('') + '</ol>';
+}
+
 // ---------- detailed breakdown (Gemini standards + leg audit 2027-01-01) ----------
 const BREAKDOWN = {
   breast: { title: '蛙腳四步拆分：收・翻・蹬・夾（＋滑行）', items: [
     '節奏總綱：外划時雙腿不動保持流線；內划抱水時開始收腿；雙手前伸過半才翻腳；手臂伸直鎖定後才爆發蹬夾。',
-    '① 收腿（約57–72%）：慢收，腳跟貼臀，大腿與軀幹夾角120–135°（模型實測最細123°），膝距約肩寬（實測膝距最大0.40m≈肩寬0.41m），忌膝外張、忌大腿前頂增阻。',
-    '② 翻腳（約69–78%）：勾腳（踝內角78–85°，實測83°）＋腳掌外翻，膝窄過踝——實測翻腳時膝距0.40m、踝距0.64m，腳掌在膝外側成完整蹬面。',
-    '③ 蹬腿（約78–87%）：弧形向外向後蹬掃，踝距峰值0.66m，腳掌全程對水，忌直線向後踢、忌蹬一半鬆腳。',
-    '④ 夾水（約87–95%）：小腿內扣鞭打，雙踝急夾併攏，末端繃直腳尖（踝內角回到165°+），轉入流線。',
-    '⑤ 滑行（約95–26%）：手臂前伸、頭低、腿併直，滑行0.5–1秒（本模型約佔週期三成），速度跌至接近划速才開始外划。',
+    '① 收腿（約53–70%）：慢收，腳跟向臀部收（不是膝向胸頂），大腿軀幹夾角實測最小約139°，膝距最大0.33m≈0.8倍肩寬（窄膝校準），忌膝外張、忌大腿前頂增阻、腳跟切勿出水。',
+    '② 翻腳（約62–72%）：手前伸過半先開始勾腳外翻，切勿收腿時就撇開腳趾（實測腳趾外翻角由收腿12°漸增至翻腳完成75°，踝內角最小78°）；膝窄於踝（膝距0.33m、踝距0.69m），腳掌轉到向後向外成蹬面（大腳趾該側低約3cm），手伸直鎖定該時剛好翻好；翻得太早鬆腳為常見錯誤。',
+    '③ 蹬夾（約71–83%）：手伸直鎖定先爆發，腳掌保持向後蹬面弧形向外向後蹬，再轉向內（腳掌由向後向外轉為向後向內）鞭夾，雙腳加速靠攏，末端伸直併攏繃腳尖；全程腳趾水下（實測最高約-11cm），蹬夾快於收腿，切勿拖。',
+    '④ 滑行（約83%起）：手臂前伸、頭低、腿併直滑行，速度跌至接近划速才開始外划；節奏為划手→呼吸→蹬腳→滑行，手腳切勿同時發力。',
   ]},
   fly: { title: '蝶泳五階段＋海豚腿拆分', items: [
-    '① 入水：雙手肩寬入水，掌面45°向外下，指尖先切水，同步第一次打腿下打，頭早過手入水。',
-    '② 外掃抓水：雙手外掃至約1.5倍肩寬（實測腕距峰值約1.58倍肩寬），高肘EVF——肘高於手、前臂垂直對水。',
+    '① 入水：雙手肩寬入水，掌面45°向外下，指尖先切水，同步第一次打腿下打，頭早於手入水。',
+    '② 外掃抓水：雙手外掃至約1.5倍肩寬（實測腕距峰值約1.58倍肩寬），高肘EVF——肘高於手0.27m、前臂傾角收至13–16°近垂直對水（校準後）。',
     '③ 內掃：高肘抱水向內向後，肘屈約90°，雙掌在腹下靠攏成鎖匙孔，忌肘下沉、忌手過中線。',
     '④ 推水出水：推至大腿旁，小指先出水，同步第二次打腿（更大更深）；吸氣早——推水時下巴貼水快吸，頭早回水，忌抬頭過高沉髖。',
     '⑤ 低空移臂：雙臂貼水面低空前移（實測腕高最高+13cm），放鬆肩頸，頭先入水帶動壓胸波浪。',
     '海豚腿：髖→膝→踝波浪傳遞；下打前屈髖屈膝60–70°再爆發伸膝鞭打；上抬腳跟貼近水面不出水；每週期兩次打腿，第二次（推水出水時）更大更深。',
   ]},
-  back: { title: '背泳打腿方向（2027-01-01 audit 修正）', items: [
-    '仰臥打腿與自由式方向相反：上打是推進段——大腿帶動小腿向上鞭打，腳背推水，腳尖在水面「沸水」不出水；下打放鬆伸直回落。',
-    '膝方向：仰臥時膝蓋（髕骨）朝上，屈膝時小腿向下滯後，膝點在髖–踝連線之上。舊版誤用俯臥打腿極性（膝點全程在連線之下、等同膝反鉸），已修正（實測膝點偏移由平均-7cm改為+5cm）。',
-    '幅度：髖部發力、膝微屈（內角約147–168°）、踝放鬆繃腳尖；忌屈髖坐姿打腿（膝出水）、忌腳掌踢出水花。',
-    '配合：六拍打腿配左右臂交替，身體滾轉約44°，頭穩定、耳貼水線、面出水。',
+  back: { title: '背泳手六階段＋打腿（Gemini指南＋YouTube學習，2027-01-01放慢重做）', items: [
+    '節奏放慢：背式1×＝5.0秒/週期（其他三式4.0秒），預設0.5×慢動作＝10秒/週期；手部相位重分配——水下57%／移臂43%（舊版65%／35%移臂太趕），一手推完另一手入水，無停頓風車式交替。舊版划水段手腕曾停滯後瞬移（實測29.8m/s），已重建S形軌跡，腕速全程平滑加速（峰值1.45m/s@1×）。',
+    '身體：肩髖長軸一體滾轉40–45°（實測肩±44°、髖±41°，校準後），頭靜止、耳浸水、面出水，切勿跟手左右擺頭。',
+    '① 入水：直臂（肘內角實測170°）11/1點尾指先入水（實測尾指低於拇指約7cm，掌向外），於肩線不越過中線、切勿拍水。',
+    '② 抓水：入水即下沉抓水15–30cm（實測下壓段腕深約22–31cm），屈肘至約90°（實測最小91°），掌向前（向腳方向）錨定，切勿滑行等、切勿直臂向下掃。',
+    '③ 拉水：貼身側近水面S形向後拉，掌同前臂向腳推水，速度逐漸加快（實測腕速平均由0.64升至1.06m/s@1×）；手保持自己一側，忌過中線、忌向深處掃。模型中段實測腕最深約47cm（滾轉時肩下沉的幾何），下水以貼身側感覺為準。',
+    '④ 推水：過腰伸直推過髖到大腿外側（實測腕過髖約5–6cm），掌向下壓水完成推進。⑤ 出水：拇指先出水（實測拇指高於尾指約7cm，掌向大腿），忌尾指先出扭肩。手腕全程保持堅挺微屈（實測屈腕≤26°，舊版抓水曾折腕122°已修）。',
+    '⑥ 移臂：直臂放鬆（實測肘167–173°，不鎖死）沿垂直弧線過肩前移；出水後先保持拇指先，過最高點前後平滑轉腕約180°（最高點掌向腳），入水前已轉定尾指先，切勿臨入水先翻腕；忌屈肘移臂、忌手過面、忌拍水入水。',
+    '打腿：六拍打腿配左右臂交替；上打是推進段——髖部發力大腿帶小腿向上鞭打，腳背推水，腳尖在水面「沸水」不出水；下打放鬆伸直回落。膝蓋朝上、膝保持水下（實測膝最高-0.7至-4.4cm），忌屈髖坐姿打腿（膝出水）、忌腳掌踢出水花。',
   ]},
-  free: { title: '自由式打腿方向', items: [
-    '俯臥打腿：下打是推進段，髖部發力、大腿帶小腿向下鞭打；膝蓋朝下，屈膝時小腿向上滯後。',
-    '與背泳對照：同一條腿，俯臥膝點在髖–踝連線之下、仰臥在之上——方向搞反就會變成膝反鉸。',
-    '幅度細密連續，腳尖繃直、踝放鬆，配合長軸滾轉30–45°（實測約44°）。',
+  free: { title: '自由式轉體呼吸＋肩膀滾轉＋二拍／六拍打腿', items: [
+    '肩膀滾轉：核心帶動長軸滾轉35–45°（實測肩±42°、髖±28°同步，肩髖扭轉約15°），向划水該側沉肩、移臂該側肩膀抬出水面；滾轉峰值於移臂最高點之前少少，入水該時身體接近水平但即刻滾向入水該側，切勿全程平直游，亦切勿滾過45°。非呼吸該側頭保持穩定望池底，不跟身體一同滾轉；呼吸該時頭先隨滾轉側轉。',
+    '轉體呼吸總綱：頭隨肩滾轉向移臂該側側轉吸氣，不抬頭望前（實測頭俯仰全程約10–13°不變、側轉峰值約90°）；耳部與面頰貼水，口於頭側 bow wave 氣穴之內出水，一側鏡片水下、一哪一側水上（實測吸氣峰值左鏡約-2cm、右鏡約+5cm、口約+1cm）。示範右側每2划吸一次；練習可每3划左右交替（雙側呼吸）練對稱。',
+    '呼吸時機（與移臂同步）：右手推水、左手入水前伸（週期約88–94%）啟動轉頭；右手出水提肘移臂時吸氣（口出水約13–21%，第33–53幀）；吸完即刻回頭，移臂過頭肩之前搶先回正（約32%前頭已朝池底，右手約38%先入水）。前交叉節奏：一手前伸支撐、另一手划推，呼吸切勿打亂交替，忌轉頭太遲、忌吸完仍注視側方。',
+    '吐氣時機：水下吐氣佔約75%週期，細氣泡由口鼻連續慢慢吐（見畫面氣泡），右手推水末段加速吐淨，才轉頭快吸；忌憋氣到最後一刻先一次過噴、忌出水吸氣該時先吐氣。',
+    '入水配合：滾轉時機正確，入水手才可以於肩線附近伸直入水（實測入水肘約100°、手距中線約0.34m），移臂手有足夠淨空（腕高約+0.31m）；滾轉太早會浸低移臂手、入水變寬變屈。',
+    '打腿總綱（對角線原則）：右手入水→左腳主導打、左手入水→右腳主導打。重拍下打速度峰值正中入水該瞬間（實測第98／226幀、約1.08m/s@1×），拍底於入水後約10幀；髖部發力、大腿帶小腿向下鞭打，膝蓋朝下、屈膝時小腿向上滯後，踝放鬆繃腳尖。頁面可切換二拍／六拍對照（切換不跳幀）。',
+    '六拍打腿（衝刺加速，預設）：每完整週期1-2-3／4-5-6共六拍，每划三拍；第1、4拍為重拍對角（幅度約0.32m），第2、3、5、6拍輕拍（約0.23m、速度約0.65m/s）保持連續推進。拍距均勻（實測拍底間隔42–46幀），忌忽快忽慢、忌重拍打錯側。',
+    '二拍打腿（長距離省力）：每划只打一下對角重拍（幅度與六拍重拍相若），其餘時間雙腳流線拖行、只輕微浮動平衡，切勿偷偷加拍變四拍；靠長划與滾轉推進，節省氧氣但加速慢，適合巡航與熱身緩和。',
+    '換氣不停腳不剪刀：轉頭吸氣該時打腿節奏照舊，雙腳保持窄幅（實測踝距約0.15m、於髖寬之內），切勿雙腳左右撐開或上下大幅分開來平衡——剪刀腳是換氣沉髖、身體蛇行的主因。六拍換氣窗雙腳於中位交錯通過；二拍換氣時雙腳接近齊平流線。',
+    '與背泳對照：同一條腿，俯臥膝點在髖–踝連線之下、仰臥在之上——方向弄反就會變成膝反鉸。幅度細密連續，配合長軸滾轉（實測肩±42°、髖±28°），腳尖恰好沸水切勿踢出水花。',
   ]},
 };
 function buildBreakdown() {
-  const b = BREAKDOWN[state.stroke];
+  const b = LANG === 'en' ? BREAKDOWN_EXTRA.en[state.stroke]
+    : (BREAKDOWN[state.stroke] || BREAKDOWN_EXTRA.zh[state.stroke]);
   $('breakTitle').textContent = b.title;
-  $('breakList').innerHTML = b.items.map(e => `<li>${e}</li>`).join('');
+  let items = b.items;
+  if (state.stroke === 'free') {
+    items = [LANG === 'en'
+      ? `Now showing: ${state.kick === '2' ? '2-beat kick (distance economy) — note streamlined foot trail between heavy beats, feet level without scissoring while breathing' : '6-beat kick (sprint) — note beats 1 and 4 heavy diagonal, other light beats propelling continuously, kicking maintained while breathing'}. Use the Freestyle Kick buttons above to switch instantly without jumping frames.`
+      : `目前展示：${state.kick === '2' ? '二拍打腿（長距離省力）——留意重拍之間雙腳流線拖行、換氣時雙腳齊平不剪刀' : '六拍打腿（衝刺加速）——留意第1、4拍重拍對角、其餘輕拍連續推進、換氣維持打腿'}。點擊上方「自由式打腿」按鈕可即時切換對照，幀數不跳。`].concat(items);
+  }
+  $('breakList').innerHTML = items.map(e => `<li>${e}</li>`).join('');
+  const kb = $('kickBtns');
+  if (kb) {
+    kb.style.display = state.stroke === 'free' ? 'flex' : 'none';
+    document.querySelectorAll('#kickBtns button').forEach(x =>
+      x.classList.toggle('on', x.dataset.kick === state.kick));
+    $('kickLabel').textContent = LANG === 'en'
+      ? (state.kick === '2' ? 'One diagonal heavy beat per stroke, streamlined glide otherwise' : '1-2-3 / 4-5-6, beats 1 & 4 heavy diagonal')
+      : (state.kick === '2' ? '每划一下對角重拍，其餘流線滑行' : '1-2-3／4-5-6，第1、4拍重拍對角');
+  }
 }
+document.querySelectorAll('#kickBtns button').forEach(b =>
+  b.addEventListener('click', () => {
+    state.kick = b.dataset.kick;
+    buildBreakdown(); updateCaption(true);
+    setStrokeAction(); applyTime();
+  }));
+function renderContent() {
+  $('workoutBody').innerHTML = LANG === 'en' ? workoutHTMLEn(tbl) : workoutHTML(false);
+}
+
+// ---------- biomechanics enrichment (Gemini shares + agy high audit) ----------
+// Original infographic artwork generated for this page (no text in image;
+// captions/data are HTML). Numbers are ranges: WR speeds solid, efficiency/
+// energy/arm-leg splits approximate teaching values (agy fact-check).
+const tbl = (head, rows) => '<div class="tblwrap"><table><tr>' +
+  head.map(h => `<th>${h}</th>`).join('') + '</tr>' +
+  rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') +
+  '</table></div>';
+function biomechHTML() {
+  return `<figure><img class="info" alt="四式肌群資訊圖：自由式、背式、蛙式、蝶式主要肌群高亮" src="${window.SWIM_IMG_MUSCLE || ''}">
+  <figcaption>原創資訊圖（上至下：自由式／背式／蛙式／蝶式），橙色＝主要發力肌群示意，不是精確百分比——肌電強度隨相位同技術大幅變化，坊間「闊背佔45%」一類數字無統一實測依據。下表用★★★主動肌／★★協同穩定分級。</figcaption></figure>` +
+  tbl(['泳式', '★★★ 主動推進肌', '★★ 協同／穩定', '推進力學要點'], [
+    ['自由式', '闊背肌、胸大肌、肱三頭肌（推水）、前／中三角肌', '旋轉肌袖、前鋸肌、腹斜肌（滾轉傳導）、臀肌／股四頭', 'EVF高肘抱水：前臂早垂直對水，整個前臂＋手掌做槳面；長軸滾轉35–45°借核心力量'],
+    ['背式', '闊背肌、後三角肌、大圓肌、胸大肌、肱二／三頭肌', '菱形肌、中下斜方、腹斜肌、膕繩肌（上踢推進）', '仰姿「等效EVF」為側向屈肘抓水：前臂垂直於前進方向、肘屈約90°；肩髖一體滾轉40–45°'],
+    ['蛙式', '髖內收肌群、臀大／中肌、股四頭（鞭蹬）、胸大肌＋闊背（內掃）', '脛前／腓骨肌（翻腳）、核心抗伸展、上背伸肌', '窄膝鞭夾：膝窄於肩、踝外翻寬於膝，腳掌內側向後向內鞭夾；高肘內掃切勿壓到垂直向下'],
+    ['蝶式', '闊背肌、胸大肌、三角肌、肱三頭、腹直肌＋豎脊肌、臀大肌＋股四頭＋膕繩', '旋轉肌袖、中下斜方、髂腰肌、小腿三頭', '行進波：壓胸→髖→膝→踝逐節延遲傳遞，振幅向腳遞增；每週期兩踢，推水出水那一踢更大'],
+  ]) +
+  '<p>本頁3D已按要點校準（實測）：自由／蝶EVF前臂傾角由32–34°收至10–16°（肘高於腕0.27–0.28m，腕軌跡不變）；背式肩滾轉±44°、髖±41°一體滾轉、頭部穩定；蛙膝距最大0.33m（0.8×肩寬）鞭夾收速2.59m/s；蝶行進波胸→脊→髖→膝→踝H2相位逐節延遲、兩踢拍底入水後＋推水出水（第二踢更深）。</p>';
+}
+function compareHTML() {
+  const bar = (arm, leg) => `<div class="bar"><i style="width:${arm}%;background:#0b6fa4"></i><i style="width:${leg}%;background:#e8730c"></i></div>`;
+  return tbl(['指標', '自由式', '蝶式', '背式', '蛙式'], [
+    ['男子 50 米世界紀錄均速（含跳水）', '2.40 m/s（20.88s，麥克沃伊 2026）', '2.25 m/s（22.27s，戈沃羅夫 2018）', '2.12 m/s（23.55s，科列斯尼科夫 2023）', '1.93 m/s（25.95s，皮蒂 2017）'],
+    ['水中巡航速度（約，自由式=100%）', '2.15–2.25 m/s（100%）', '1.95–2.10（約93%）', '1.85–1.95（約88%）', '1.65–1.80（約80%）'],
+    ['推進效率（Froude，約）', '50–65%', '40–55%', '45–60%', '35–50%'],
+    ['單位距離能量成本（中速約）', '最低 0.8–1.1 kJ/m', '高 1.2–1.6', '次低 1.0–1.3', '高 1.3–1.7'],
+    ['手:腳推進（菁英約）', '85–90 : 10–15', '70–80 : 20–30', '80–85 : 15–20', '45–55 : 45–55'],
+  ]) +
+  '<h4>手（藍）:腳（橙）推進比例</h4>' +
+  [['自由式', 87, 13], ['蝶式', 75, 25], ['背式', 82, 18], ['蛙式', 50, 50]]
+    .map(([n, a, l]) => `${n} ${a}:${l}${bar(a, l)}`).join('') +
+  '<ol>' +
+  '<li>50m紀錄含跳水＋水下潛泳，中段純游速低約8–12%；蛙式週期內速度起伏最大（滑行慢、蹬夾爆發）。</li>' +
+  '<li>推進效率切勿同總代謝效率混淆：後者只有約5–10%（遠低於單車20–25%），網上「自由式效率80–90%」為誇大。</li>' +
+  '<li>同距離蝶／蛙耗能約自由式1.3–1.7倍（高速先接近2倍），「蝶式燃脂兩倍」為簡化講法。</li>' +
+  '<li>現代波浪式蛙泳手臂貢獻達40–50%，不是舊教科書講的「手20%腳80%」；初學者才多數靠腳（約30:70）。自由式衝刺六拍腳可達15–20%，長距離二拍約5–10%主要穩定身體。</li></ol>';
+}
+function fifthHTML() {
+  return `<figure><img class="info" alt="水下海豚潛泳與蝶式行進波資訊圖" src="${window.SWIM_IMG_WAVE || ''}">
+  <figcaption>原創資訊圖：上＝水下海豚潛泳（流線型、推進箭頭向後）；下＝蝶式行進波（胸→髖→膝→踝）同兩踢。</figcaption></figure>` +
+  '<ol>' +
+  '<li><b>為何最快</b>（上方「海豚潛泳」分頁可觀看 3D 示範：流線型、行進波、深度與破水銜接）：水面高速游興波阻力佔總阻力約30–50%；潛入水下幾乎消除興波阻力，流線型又細迎水面，可以延續出發／轉身2.5–3.0m/s初速，快於水面游。</li>' +
+  '<li><b>15米規則</b>：自由、背、蝶出發同每次轉身後，頭必須於15m線前破水。蛙式無15m規則——水下只准一次長划臂＋一次海豚踢＋一次蛙腿，第二次划臂收手前頭要出水。</li>' +
+  '<li><b>最佳深度</b>約0.5–1.0m（理想0.6–0.8m）；潛過1.2m只會多游斜距浪費時間。</li>' +
+  '<li><b>節奏</b>：菁英踢頻2.0–2.5Hz（每分鐘120–150下），腳尖振幅0.45–0.65m；波由胸腹傳到腳尖，切勿僅屈膝踢。</li>' +
+  '<li><b>破水銜接</b>：速度跌到接近水面游速該時即刻接第一划，頭保持低、最後一踢同時水下起划，切勿滑到停先出水。</li>' +
+  '<li><b>切勿盲目踢滿15m</b>：水下踢慢於水面游（大眾泳者／長距離疲勞時常見）硬撐只會更慢兼缺氧；練到踢速確實快於游速先加距離。切勿憋氣硬撐，防淺水昏厥，切勿獨自練長潛。</li></ol>';
+}
+function injuryHTML() {
+  return tbl(['常見問題', '高風險泳式', '主要成因', '陸上預防練習'], [
+    ['游泳肩（肩夾擠／旋轉肌腱）', '自由、蝶、背', '掉肘、拇指先入水過度內旋、手過中線、肩胛控制差、划手板過量', '彈力帶肩外旋2–3組×12–15（慢放3秒）每週3次；Prone Y-T-W／靠牆滑牆2–3×10–15；胸椎Open-book 2×8–10/側'],
+    ['蛙泳膝（內側副韌帶／髕股）', '蛙', '膝外張過肩寬、髖內旋不足令膝外翻扭力、蛙腿量驟增', '蚌殼式／怪獸走2–3×12–15/側；Copenhagen plank 2–3×15–30秒/側；髖90-90活動度2×8–10/側'],
+    ['下背痛（腰過伸）', '蝶、蛙', '胸椎硬令腰代償過伸、抬頭換氣太高、核心抗伸展弱', 'Dead bug／Hollow hold 2–3×8–12或20–40秒；Pallof press／側棒2–3×10–12/側，每週3次'],
+    ['頸緊／拉傷', '全部', '抬頭換氣不隨滾轉、蛙蝶仰頭望前、背式低頭望腳', '收下巴（chin tuck）2×10–12（停5秒）每週3次；頭脊中立技術修正'],
+  ]) +
+  '<ol>' +
+  '<li>負荷管理：週泳量增幅約≤10–15%；划手板≤單次量15–20%，肩疲勞即停；四式交替分散局部負荷。</li>' +
+  '<li>紅旗：痛楚&gt;3/10、夜晚痛醒、熱身後越游越痛或痛超過24小時——停誘發動作，尋求運動物理治療評估。</li>' +
+  '<li>技術本身即是預防：EVF切勿掉肘、入水不越過中線、蛙膝窄於肩、蝶蛙切勿靠腰過伸抬頭。本頁練習屬教學示範，有傷患請先諮詢專業人士。</li></ol>';
+}
+function renderInfo() {
+  $('biomechBody').innerHTML = LANG === 'en' ? biomechHTMLEn(tbl, window.SWIM_IMG_MUSCLE) : biomechHTML();
+  $('compareBody').innerHTML = LANG === 'en' ? compareHTMLEn(tbl) : compareHTML();
+  $('fifthBody').innerHTML = LANG === 'en' ? fifthHTMLEn(window.SWIM_IMG_WAVE) : fifthHTML();
+  $('injuryBody').innerHTML = LANG === 'en' ? injuryHTMLEn(tbl) : injuryHTML();
+  $('recordsBody').innerHTML = recordsHTML(LANG, tbl);
+}
+
 function buildErrors() {
-  const stroke = DATA.strokes[state.stroke];
-  $('errTitle').textContent = `${stroke.label}常見錯誤`;
+  const stroke = strokeData(state.stroke);
+  $('errTitle').textContent = T().errTitle(STROKE_LABEL[LANG][state.stroke]);
   $('errList').innerHTML = stroke.errors.map(e => `<li>${e}</li>`).join('') +
-    stroke.velocityNotes.map(e => `<li>節奏：${e}</li>`).join('');
+    stroke.velocityNotes.map(e => `<li>${T().rhythm}${e}</li>`).join('');
 }
-$('tipList').innerHTML = DATA.tips.map(e => `<li>${e}</li>`).join('');
+function renderTips() {
+  $('tipList').innerHTML = (LANG === 'en' ? TIPS_EN : DATA.tips).map(e => `<li>${e}</li>`).join('');
+}
 
 function showStroke(key) {
   state.stroke = key;
   document.querySelectorAll('#strokeTabs button').forEach(b =>
     b.classList.toggle('on', b.dataset.stroke === key));
   buildTicks(); buildErrors(); buildBreakdown(); updateCaption(true);
+  const cl = document.getElementById('chipsLabel');
+  if (cl) cl.textContent = state.stroke === 'dolphin' ? T().chipsLabelDolphin : T().chipsLabel;
+  setView(state.view);
   setStrokeAction();
   applyTime();
   emitParticles(true);
@@ -807,7 +1204,7 @@ document.querySelectorAll('#organicBtns button[data-opt]').forEach(b => {
 const playBtn = $('playBtn');
 function setPlaying(p) {
   state.playing = p;
-  playBtn.textContent = p ? '暫停' : '播放';
+  playBtn.textContent = p ? T().pause : T().play;
 }
 playBtn.addEventListener('click', () => setPlaying(!state.playing));
 $('prevBtn').addEventListener('click', () => {
@@ -821,43 +1218,108 @@ $('nextBtn').addEventListener('click', () => {
 $('scrub').addEventListener('input', (e) => { state.t = parseInt(e.target.value, 10) / 100; });
 $('printBtn').addEventListener('click', () => window.print());
 
-// ---------- print sheet (incl. LGPL notice) ----------
-(function buildPrint() {
-  let html = '<h1>蛙式・背式・蝶式・自由式動作教學表</h1>' +
-    '<p>每式 256 幀連續動作（全 Rigify 918 骨源檔、171 DEF 變形骨 SkinnedMesh），下表列 8 個關鍵相位及其週期位置。角度定義：肩角 0°＝手臂貼身指向腳、' +
-    '180°＝伸直指向頭前方；肘／膝／髖角 180°＝完全伸直。手指：入水併攏指尖先、抓水微張、移臂放鬆微屈。</p>' +
-    '<p>3D swimmer model and freestyle animation based on Swim3D by René (rene78), ' +
-    'https://github.com/rene78/Swim3D , licensed under the GNU Lesser General Public ' +
-    'License v2.1 (LGPL-2.1). Full license text: ' +
-    'https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html<br>' +
-    'Base mesh: &quot;Free Base Mesh&quot; by angelaxiotis (https://skfb.ly/YZ9Z), ' +
-    'licensed under Creative Commons Attribution 4.0 (CC BY 4.0), ' +
-    'https://creativecommons.org/licenses/by/4.0/<br>' +
-    'Modifications (2026-12-31/2027-01-01): added breaststroke/backstroke/butterfly and reworked ' +
-    'freestyle as 256-frame animations, full Rigify rig (918-bone source, 171 DEF deform joints), ' +
-    'corrective/muscle morphs (41, fine-v2 forearm/trap/oblique/hamstring/armpit/knee), muscle/skin textures, jammer/cap SDF audit fix, goggle strap, fine-v2 wet-skin beading/muscle flush, shader water/foam/lane floats, ' +
-    'teaching interface with captions and guides. Corresponding source ' +
-    '(modified Swimmer.blend and frontend source) is provided with this file\'s ' +
-    'distribution under LGPL-2.1. No warranty (LGPL-2.1 §§15–16).</p>';
+// ---------- print sheet (incl. LGPL notice), rebuilt per language ----------
+const LICENSE_PRINT =
+  '<p>3D swimmer model and freestyle animation based on Swim3D by René (rene78), ' +
+  'https://github.com/rene78/Swim3D , licensed under the GNU Lesser General Public ' +
+  'License v2.1 (LGPL-2.1). Full license text: ' +
+  'https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html<br>' +
+  'Base mesh: &quot;Free Base Mesh&quot; by angelaxiotis (https://skfb.ly/YZ9Z), ' +
+  'licensed under Creative Commons Attribution 4.0 (CC BY 4.0), ' +
+  'https://creativecommons.org/licenses/by/4.0/<br>' +
+  'Modifications (2026-12-31 to 2027-01-01): added breaststroke/backstroke/butterfly, reworked ' +
+  'freestyle as 256-frame animations, full Rigify rig (918-bone source, 171 DEF deform joints), ' +
+  'corrective/muscle morphs (41), muscle/skin textures, jammer/cap SDF audit fix, goggle strap, ' +
+  'wet-skin beading/muscle flush, shader water/foam/lane floats, teaching interface with captions ' +
+  'and guides, backstroke arm rebuild and slowed playback, freestyle roll-breathing, 6-beat kick ' +
+  'recalibrated to diagonal-entry grid plus 2-beat kick clip, biomechanics calibration and original ' +
+  'infographics, runtime-derived underwater dolphin kick clip (streamline-locked arms, traveling-wave ' +
+  'trunk/legs, depth profile, breakout), bilingual written Traditional Chinese/English interface, ' +
+  'and long-course 50 m world-record top-3 tables. Corresponding source (modified Swimmer.blend and ' +
+  'frontend source) is provided with this file\'s distribution under LGPL-2.1. No warranty (LGPL-2.1 §§15–16).</p>';
+function ankleLocal(v) {
+  if (LANG !== 'en') return v;
+  return v.replace(/蹠屈/g, ANKLE_EN['蹠屈']).replace(/背屈\(勾腳\)/g, ANKLE_EN['背屈(勾腳)'])
+          .replace(/放鬆/g, ANKLE_EN['放鬆']);
+}
+function buildPrint() {
+  const en = LANG === 'en';
+  let html = en
+    ? '<h1>Five-Stroke Swimming Technique Sheet</h1>' +
+      '<p>Each stroke is a continuous 256-frame cycle (full Rigify 918-bone source, 171 DEF deform-joint SkinnedMesh); tables list the 8 key phases and cycle positions. Angles: shoulder 0° = arm by side pointing to feet, 180° = extended overhead; elbow/knee/hip 180° = fully straight. Fingers: together fingertips-first on entry, slightly spread on catch, relaxed slight flex in recovery. The underwater dolphin kick is synthesized at runtime from the butterfly traveling wave and breaststroke streamline; its labels are measured from the derived skeleton.</p>'
+    : '<h1>五式游泳動作教學表</h1>' +
+      '<p>每式 256 幀連續動作（全 Rigify 918 骨源檔、171 DEF 變形骨 SkinnedMesh），下表列 8 個關鍵相位及其週期位置。角度定義：肩角 0°＝手臂貼身指向腳、180°＝伸直指向頭前方；肘／膝／髖角 180°＝完全伸直。手指：入水併攏指尖先、抓水微張、移臂放鬆微屈。水下海豚潛泳於前端執行期由蝶式行進波與蛙式流線姿勢衍生合成，標籤為衍生骨架實測值。</p>';
+  html += LICENSE_PRINT;
   for (const key of STROKE_KEYS) {
-    const s = DATA.strokes[key];
-    html += `<h2>${s.label}（打腿 ${s.kick.beats} 拍／週期）</h2>` +
-      '<table><tr><th>相位</th><th>週期%</th><th>階段</th><th>俯仰°</th><th>滾轉</th>' +
-      '<th>髖高cm</th><th>頭部與呼吸</th><th>左肩/肘</th><th>右肩/肘</th><th>左髖/膝/踝</th>' +
-      '<th>右髖/膝/踝</th><th>手腳位置</th><th>教學要點</th></tr>';
-    s.frames.forEach((f, i) => {
-      html += `<tr><td>${f.n}</td><td>${s.anchorPhasePct[i]}</td><td>${f.name}</td><td>${f.pitch}</td>` +
-        `<td>${f.roll}</td><td>${f.hip}</td><td>${f.breath}</td><td>${f.armL}</td><td>${f.armR}</td>` +
-        `<td>${f.legL}</td><td>${f.legR}</td><td>${f.pos}</td><td>${f.tip}</td></tr>`;
+    const sd = strokeData(key);
+    const kickTxt = key === 'free'
+      ? (en ? '6-beat / 2-beat switchable, diagonal heavy beats' : '六拍／二拍可切換，對角重拍')
+      : (en ? sd.kick.beats + ' beats/cycle' : sd.kick.beats + ' 拍／週期');
+    html += `<h2>${STROKE_LABEL[LANG][key]}${en ? ' (kick: ' : '（打腿 '}${kickTxt}${en ? ')' : '）'}</h2>` +
+      (en
+        ? '<table><tr><th>Phase</th><th>Cycle %</th><th>Stage</th><th>Pitch°</th><th>Roll</th><th>Hip cm</th><th>Head & Breathing</th><th>L Shoulder/Elbow</th><th>R Shoulder/Elbow</th><th>L Hip/Knee/Ankle</th><th>R Hip/Knee/Ankle</th><th>Limb Position</th><th>Teaching Cue</th></tr>'
+        : '<table><tr><th>相位</th><th>週期%</th><th>階段</th><th>俯仰°</th><th>滾轉</th><th>髖部cm</th><th>頭部與呼吸</th><th>左肩/肘</th><th>右肩/肘</th><th>左髖/膝/踝</th><th>右髖/膝/踝</th><th>手腳位置</th><th>教學要點</th></tr>');
+    sd.frames.forEach((f, i) => {
+      html += `<tr><td>${f.n}</td><td>${sd.anchorPhasePct[i]}</td><td>${f.name}</td><td>${f.pitch}</td>` +
+        `<td>${en ? String(f.roll).replace(/左/g,'L ').replace(/右/g,'R ') : f.roll}</td><td>${f.hip}</td><td>${f.breath}</td><td>${f.armL}</td><td>${f.armR}</td>` +
+        `<td>${ankleLocal(f.legL)}</td><td>${ankleLocal(f.legR)}</td><td>${f.pos}</td><td>${f.tip}</td></tr>`;
     });
-    html += '</table><p><b>' + BREAKDOWN[key].title + '</b></p><ol>' + BREAKDOWN[key].items.map(e => `<li>${e}</li>`).join('') + '</ol><p><b>256 幀節奏</b>：' + s.velocityNotes.join(' ') + '</p>' +
-      '<p><b>子事件</b>：' + s.events.map(e => `${e[0]}% ${e[1]}`).join(' → ') + '</p>' +
-      '<p><b>常見錯誤</b></p><ol>' + s.errors.map(e => `<li>${e}</li>`).join('') + '</ol>' +
-      '<p>' + GHOST_ERR[key].label + '（頁面開「錯誤對照」可見半透明橙影）</p>';
+    const bd = en ? BREAKDOWN_EXTRA.en[key] : (BREAKDOWN[key] || BREAKDOWN_EXTRA.zh[key]);
+    html += '</table><p><b>' + bd.title + '</b></p><ol>' + bd.items.map(e => `<li>${e}</li>`).join('') +
+      '</ol><p><b>' + (en ? '256-frame rhythm' : '256 幀節奏') + '</b>' + (en ? ': ' : '：') + sd.velocityNotes.join(' ') + '</p>' +
+      '<p><b>' + (en ? 'Sub-events' : '子事件') + '</b>' + (en ? ': ' : '：') + sd.events.map(e => `${e[0]}% ${e[1]}`).join(' → ') + '</p>' +
+      '<p><b>' + (en ? 'Common errors' : '常見錯誤') + '</b></p><ol>' + sd.errors.map(e => `<li>${e}</li>`).join('') + '</ol>';
   }
-  html += '<h2>整體教學提示</h2><ol>' + DATA.tips.map(e => `<li>${e}</li>`).join('') + '</ol>';
+  html += '<h2>' + T().tipTitle + '</h2><ol>' + (en ? TIPS_EN : DATA.tips).map(e => `<li>${e}</li>`).join('') + '</ol>';
+  html += '<h2>' + T().workoutTitle + '</h2>' + (en ? workoutHTMLEn(tbl) : workoutHTML(true));
+  html += '<h2>' + T().biomechTitle + '</h2>' + (en ? biomechHTMLEn(tbl, window.SWIM_IMG_MUSCLE) : biomechHTML());
+  html += '<h2>' + T().compareTitle + '</h2>' + (en ? compareHTMLEn(tbl) : compareHTML());
+  html += '<h2>' + T().fifthTitle + '</h2>' + (en ? fifthHTMLEn(window.SWIM_IMG_WAVE) : fifthHTML());
+  html += '<h2>' + T().recordsTitle + '</h2>' + recordsHTML(LANG, tbl);
+  html += '<h2>' + T().injuryTitle + '</h2>' + (en ? injuryHTMLEn(tbl) : injuryHTML());
   $('print-area').innerHTML = html;
-})();
+}
+window.addEventListener('beforeprint', buildPrint);
+
+// ---------- language switching (top-right EN / 中文) ----------
+function applyStaticLang() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
+  document.title = T().title;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = T()[el.dataset.i18n]; if (typeof v === 'string') el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const v = T()[el.dataset.i18nHtml]; if (typeof v === 'string') el.innerHTML = v;
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    const v = T()[el.dataset.i18nAria]; if (typeof v === 'string') el.setAttribute('aria-label', v);
+  });
+  document.querySelectorAll('#strokeTabs button').forEach(b => {
+    b.textContent = STROKE_LABEL[LANG][b.dataset.stroke];
+  });
+  const spec = document.getElementById('specBody'); if (spec) spec.textContent = T().specBody;
+  const fi = document.getElementById('footerIntro'); if (fi) fi.textContent = T().footerIntro;
+  const lb = document.getElementById('langBtn');
+  if (lb) { lb.textContent = T().langBtn; lb.setAttribute('aria-label', T().langAria); }
+}
+function setLang(lang, push) {
+  LANG = lang === 'en' ? 'en' : 'zh';
+  try { localStorage.setItem('swim3d_lang', LANG); } catch (e) {}
+  if (push) {
+    const u = new URL(location.href); u.searchParams.set('lang', LANG);
+    history.replaceState(null, '', u);
+  }
+  applyStaticLang();
+  renderContent(); renderInfo(); renderTips();
+  buildTicks(); buildErrors(); buildBreakdown();
+  lastFrameShown = -1; updateCaption(true);
+  setPlaying(state.playing); setStrokeAction(); buildPrint();
+  const cl = document.getElementById('chipsLabel');
+  if (cl) cl.textContent = state.stroke === 'dolphin' ? T().chipsLabelDolphin : T().chipsLabel;
+  window.__lang = LANG;
+}
+document.getElementById('langBtn').addEventListener('click', () =>
+  setLang(LANG === 'en' ? 'zh' : 'en', true));
 
 // ---------- main loop ----------
 let last = performance.now();
@@ -866,7 +1328,7 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   sharedUniforms.uTime.value += dt;
-  if (state.playing) state.t = (state.t + dt * FPS * state.speed) % NFRAMES;
+  if (state.playing) state.t = (state.t + dt * FPS * state.speed * STROKE_RATE[state.stroke]) % NFRAMES;
   if (document.activeElement !== $('scrub')) $('scrub').value = Math.floor(state.t * 100);
   document.body.dataset.t = state.t.toFixed(2);
   applyTime();
@@ -880,6 +1342,7 @@ function loop(now) {
 resize();
 setView(state.view);
 setPlaying(state.playing);
+setLang(LANG, false);
 buildPool();
 buildGuides();
 buildParticles();
@@ -888,7 +1351,9 @@ loadModel()
   .catch((e) => {
     window.__errors.push(String(e && e.message || e));
     $('err').style.display = 'block';
-    $('err').textContent = '載入模型失敗：' + window.__errors.join('\n');
+    $('err').textContent = T().loadFail + window.__errors.join('\n');
   });
 window.__state = state;
+window.__getActions = () => actions;
+window.__strokeRate = STROKE_RATE;
 window.__opt = opt;

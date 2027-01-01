@@ -26,6 +26,11 @@ import base64 as _b64
 _sdf = open(os.path.join(ROOT, "textures/out/sdf-jammer-cap.webp"), "rb").read()
 model_js += 'window.SWIM_SDF="data:image/webp;base64,' + _b64.b64encode(_sdf).decode() + '";\n'
 print("SDF webp", len(_sdf), "bytes")
+for _var, _fn in (("SWIM_IMG_MUSCLE", "scripts/biomech-audit/img/muscle.webp"),
+                  ("SWIM_IMG_WAVE", "scripts/biomech-audit/img/wave.webp")):
+    _img = open(os.path.join(ROOT, _fn), "rb").read()
+    model_js += f'window.{_var}="data:image/webp;base64,' + _b64.b64encode(_img).decode() + '";\n'
+    print(_var, len(_img), "bytes")
 for src, code in (
     ("data256.js", open(os.path.join(ROOT, "data256.js"), encoding="utf-8").read()),
     ("model62.js", model_js),
