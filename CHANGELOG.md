@@ -3,6 +3,13 @@
 All notable changes to this fork are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- GitHub Pages live demo on the `gh-pages` branch (`four-strokes.html` and the upstream freestyle viewer); the upstream `CNAME` (`swim3d.top`) is removed there.
+- README badges, live demo links and screenshots (`docs/screenshots/`).
+
 ## [1.0.0] — 2027-01-01
 
 First fork release: four-strokes extension on top of upstream Swim3D (`rene78/Swim3D`).

@@ -1,5 +1,11 @@
 # Swim3D
 
+[![License: LGPL-2.1](https://img.shields.io/badge/license-LGPL--2.1-blue.svg)](LICENSE)
+[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-2ea44f)](https://forumdata-collab.github.io/Swim3D/four-strokes.html)
+[![Fork of rene78/Swim3D](https://img.shields.io/badge/fork-rene78%2FSwim3D-lightgrey)](https://github.com/rene78/Swim3D)
+
+**Live demo:** [four-strokes.html](https://forumdata-collab.github.io/Swim3D/four-strokes.html) · [freestyle viewer (upstream)](https://forumdata-collab.github.io/Swim3D/)
+
 [Swim3D](https://rene78.github.io/Swim3D/) is an interactive 3D visualization of a freestyle swimming stroke.
 
 It is designed for:
@@ -20,6 +26,12 @@ The project breaks down the freestyle stroke cycle into a clean, easy-to-study 3
 This fork extends upstream Swim3D with the roadmap strokes — **breaststroke, backstroke and butterfly** — plus a reworked freestyle. Each stroke is a loopable 256-frame cycle (4.00 s at 1×, 64 fps sampling), and ships with a teaching frontend that adds per-frame captions, phase ticks and stroke breakdowns.
 
 Open **[`four-strokes.html`](four-strokes.html)** (self-contained page; needs `DecompressionStream` — Chrome / Safari 16.4+).
+
+![Four-strokes teaching page](docs/screenshots/four-strokes.jpg)
+
+*Upstream freestyle viewer (unchanged):*
+
+![Upstream freestyle viewer](docs/screenshots/freestyle.jpg)
 
 | File | What it is |
 |---|---|
