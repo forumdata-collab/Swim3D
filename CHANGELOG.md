@@ -3,6 +3,18 @@
 All notable changes to this fork are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] — 2027-01-01
+
+Breaststroke arms rebuilt Olympic-style (outsweep catch → high-elbow insweep → palms-together prayer under the chin → fast prayer shoot → stacked-hand streamline, low-lift breathing) with matching bilingual coaching copy; English caption roll labels fixed.
+
+### Changed
+
+- `src/app62.js` — breaststroke hand/leg drill copy split into a hand 4-step plus leg 4-step coach list (zh-Hant + EN), breaststroke breathing window retimed (`0.42–0.53`), subtitle events follow the prayer-hand sequence, credits updated; EN `capMeta` renders roll as `L … / R …` instead of leaking 左／右; phase-step buttons round the frame index up (`Math.ceil`) so a step never lands a frame early.
+- `src/i18n62.js` — breaststroke arm copy in both languages, English breaststroke events, wording sync.
+- `index.html`, `five-strokes.html` — rebuilt bundles; `src/index-full.html` licence footer notes the breaststroke arm rebuild.
+- `src/data256.js`, `scripts/joints62.py`, `scripts/blender_full.py` — regenerated motion data and build scripts.
+- `3D_Assets/Swimmer-fullDEF.blend`, `3D_Assets/swim-full.glb` — added full-DEF source blend and WebGL export.
+
 ## [2.0.2] — 2027-01-01
 
 Top-of-page layout fix: the EN / 中文 switch now sits in a header topbar beside the eyebrow instead of a fixed floating button, and the header/heading spacing is tightened on desktop and mobile.

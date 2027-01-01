@@ -11,6 +11,13 @@ Swimmer.blend (3,311,640 B) is a Blender 5.0 zstd file (header v0500) that
 Blender 4.2.3 cannot open. So the GLB is first decoded losslessly to
 swim3d-upstream/swimmer-plain.glb (scripts/decode_meshopt.mjs, gltf-transform)
 and imported here. The modified .blend saved by --build (Blender 4.2 format,
+Biomechanics calibration 2027-01-01 (agy Neon-high): EVF elbow swivel
+free/fly (forearm tilt 32-34 -> 10-16deg, wrist tracks unchanged),
+breast high-elbow scull + narrow-knee whip (knee sep 0.42 -> 0.33m),
+back unit roll (hip roll +-34 -> +-41deg, head stabilised), fly
+traveling wave H2 phase shift + two-kick leg rebuild (troughs
+f19/f164, second kick deeper). Page adds original infographics,
+four-stroke comparison, underwater dolphin kick, injury prevention.
 textures packed, LICENSE_NOTICE text block) is the LGPL corresponding source.
 
 --build: keep Swimmer+Goggles meshes (drop Water/Trace_Hands/Teeth),
@@ -49,6 +56,49 @@ corrective/muscle morphs, curve smoothing. Audit fix 2027-01-01 (trunks/cap
 position, agy Neon xhigh review): jammer waistband front-low/back-high
 (1.105->1.147), leg hem t=0.73, cap ear-cup edge, goggle strap geometry,
 SDF texture orientation fixed (glTF v=0 top, flipY=false, no flipud).
+Wrist-rotation audit fix 2027-01-01 (agy Neon-high): four-stroke wrist
+twist/flex curves rebuilt (back pinky-first entry, palm-to-feet pull,
+thumb-first exit, 179deg apex turnover; flex caps all strokes).
+Breaststroke foot-rotation + freestyle shoulder-roll audit fix
+2027-01-01 (agy Neon-high): frog-kick sole eversion/dorsiflexion
+frame rebuilt (sole back-and-out push surface, squeeze turn-in,
+L/R symmetric), foot/toe retarget refs toe-row based; freestyle
+roll phase/amplitude/hip-follow/head counter-rotation retimed.
+Freestyle roll-breathing fix 2027-01-01 (agy Neon-high + Gemini
+standard): head turn reshaped to recovery-synchronized curve
+(starts as R pushes/L reaches, inhale at R exit/elbow lift, back
+down before recovery passes head), graduated axial lift so mouth
+clears with one goggle under, jaw opening; no head lift.
+Freestyle kick calibration 2027-01-01 (agy Neon-high + Gemini
+standard): 6-beat grid anchored on diagonal entries (beats 1&4
+heavy, downbeat velocity peak at hand entry), added free2 2-beat
+diagonal kick clip (streamline trail, no scissor through breath).
+Breaststroke arm audit fix 2027-01-01 (agy Neon-high): arm rebuilt
+from display frame 90 (outsweep catch, high-elbow insweep, narrow
+gather under chin without crossing centreline, fast parallel shoot,
+low-lift breathing head pitch), L/R symmetric; legs/trunk unchanged.
+Olympic prayer-shoot revision 2027-01-01 (user ruling + agy Neon-high):
+palms meet in prayer under chin (palm gap ~2cm) and shoot forward
+palms-together, then rotate into stacked-hand streamline (right over
+left, thumb lock); legs/trunk/other strokes unchanged.
+Prayer2 visual revision 2027-01-01 (user: screenshot still crossed
+arms): elbow pole reversed inward so elbows tuck to ribs and
+forearms stay near-parallel in front view (no X), fingertips
+up-forward in prayer rotating forward in shoot, stack delayed,
+fingers adducted together; legs/trunk/other strokes unchanged.
+Thumb revision 2027-01-01 (user: look closely at the thumbs):
+breaststroke thumb chain rebuilt in the hand plane (adducted,
+slightly flexed, lying alongside the index finger in prayer and
+shoot, forward thumb lock in streamline) replacing the x-axis
+rotation that left the thumbs sticking out like horns.
+Mesh-offset compensation 2027-01-01 (user: other strokes also
+offset, local or global?): measured global-in-origin (model
+proportions: narrower shoulder joints, longer limbs) but distal
+in effect; targeted joint-space pre-compensation only where the
+mesh broke technique (freestyle pull hand no longer crosses the
+midline, butterfly deep finish hands no longer nearly touch,
+backstroke ankles no longer scissor-cross); breast/trunk/head
+unchanged.
 This .blend is the corresponding
 source, licensed under LGPL-2.1. No warranty (LGPL-2.1 sections 15-16).
 """
@@ -655,7 +705,7 @@ def build():
 
     def activation(stroke, muscle, phase):
         pts = sorted((float(a) / 100.0, float(b))
-                     for a, b in design256[stroke]["muscle_bulge"][muscle])
+                     for a, b in design256["free" if stroke == "free2" else stroke]["muscle_bulge"][muscle])
         # cyclic cosine interpolation between anchors
         ph = phase % 1.0
         ext = [(a - 1.0, b) for a, b in pts] + pts + [(a + 1.0, b) for a, b in pts]
@@ -779,12 +829,19 @@ def build():
                 else body_left
             refs[f"thigh_{s}"] = kn
             refs[f"shin_{s}"] = kn
-            # foot/toe ref = knee-plane normal (lateral axis). Old ref
-            # -shin_dir is parallel to the toe direction when the foot is
-            # plantarflexed (streamline/kick), flipping toes_mid by 176 deg.
+            # foot/toe ref = signed toe row (medial->lateral, body-left
+            # signed like kn). Breast foot-rotation audit 2027-01-01
+            # (agy Neon-high): old ref kn ignored joint-layer foot roll
+            # and fd aligns within 13deg of kn at frog catch, flipping
+            # R mesh foot 130-161deg. Toe row stays 90deg to fd and
+            # carries the true sole orientation into the mesh.
+            foot_lat = (J[f"toes_out_base_{s}"] - J[f"toe_big_base_{s}"]) * (
+                1.0 if s == "L" else -1.0)
+            if foot_lat.length < 1e-6:
+                foot_lat = kn
             for bn in (f"foot_{s}", f"toe_big1_{s}", f"toe_big2_{s}", f"toe_second_{s}",
                        f"toes_mid_{s}", f"toes_out_{s}"):
-                refs[bn] = kn
+                refs[bn] = foot_lat
         return refs
 
     rest_refs = references(RJ, Vector((0, -1, 0)))
@@ -927,7 +984,7 @@ def build():
 
     def morph_weights(stroke, src, J, dirs):
         phase = src / 256.0
-        alt = stroke in ("back", "free")
+        alt = stroke in ("back", "free", "free2")
         w = {}
         muscle_of = {"delt": "deltoid", "biceps": "biceps",
                      "triceps": "triceps", "pec": "pectoral", "lat": "lat",
@@ -986,7 +1043,7 @@ def build():
         w["abs"] = 0.9 * clamp01(activation(stroke, "abs", phase))
         return [w[n] for n in morph_names]
 
-    for stroke in ("breast", "back", "fly", "free"):
+    for stroke in ("breast", "back", "fly", "free", "free2"):
         track = joints["tracks"][stroke]
         # ---- pass 1: joints, refs (circular-smoothed), dirs, frames ----
         frames_J, frames_facing, frames_refs_raw = [], [], []
@@ -1068,7 +1125,7 @@ def build():
                 # free -1cm, back -2cm. Mesh extends ~4-5cm above toe/
                 # ankle bones. Downbeat depth and timing untouched.
                 toe_cap = {"breast": -0.11, "fly": -0.04,
-                           "free": -0.03, "back": -0.04}[stroke]
+                           "free": -0.03, "free2": -0.03, "back": -0.04}[stroke]
                 def soft_target(pred, cap, s=0.02):
                     return cap - s * math.log1p(math.exp(
                         max(-30.0, min(30.0, (cap - pred) / s))))
@@ -1342,12 +1399,12 @@ def build():
     pose_actions, sk_actions = {}, {}
     for act in bpy.data.actions:
         base = act.name.split(".")[0]
-        if base in ("breast", "back", "fly", "free"):
+        if base in ("breast", "back", "fly", "free", "free2"):
             if any(fc.data_path.startswith("key_blocks") for fc in act.fcurves):
                 sk_actions[base] = act
             else:
                 pose_actions[base] = act
-    for stroke in ("breast", "back", "fly", "free"):
+    for stroke in ("breast", "back", "fly", "free", "free2"):
         track = arm.animation_data.nla_tracks.new()
         track.name = stroke
         strip = track.strips.new(stroke, 1, pose_actions[stroke])
@@ -1356,7 +1413,7 @@ def build():
     sk = swimmer.data.shape_keys
     if not sk.animation_data:
         sk.animation_data_create()
-    for stroke in ("breast", "back", "fly", "free"):
+    for stroke in ("breast", "back", "fly", "free", "free2"):
         track = sk.animation_data.nla_tracks.new()
         track.name = stroke
         strip = track.strips.new(stroke, 1, sk_actions[stroke])
@@ -1384,7 +1441,7 @@ def build():
         export_yup=True, export_skins=True, export_all_influences=False,
         export_vertex_color="ACTIVE", export_morph_normal=False,
         export_image_format="WEBP", export_image_quality=82,
-        export_copyright="Swim3D by Rene (rene78), LGPL-2.1; base mesh by angelaxiotis, CC BY 4.0. Modified 2026-12-31/2027-01-01: full Rigify DEF rig (171 deform joints), four 256-frame stroke animations, corrective/muscle morphs, skin textures, jammer/cap SDF audit fix, goggle strap.",
+        export_copyright="Swim3D by Rene (rene78), LGPL-2.1; base mesh by angelaxiotis, CC BY 4.0. Modified 2026-12-31/2027-01-01: full Rigify DEF rig (171 deform joints), five 256-frame stroke animations (incl. freestyle 2-beat kick variant), corrective/muscle morphs, skin textures, jammer/cap SDF audit fix, goggle strap.",
     )
     print("exported", glb_path, os.path.getsize(glb_path))
 
@@ -1396,7 +1453,7 @@ def build():
                    for n, (o, _) in keep.items()},
         "weights": weight_stats, "face_material_counts": dict(face_counts),
         "actions": {s: {"frames": 257, "fps": 64, "duration_s": 4.0}
-                    for s in ("breast", "back", "fly", "free")},
+                    for s in ("breast", "back", "fly", "free", "free2")},
         "glb_bytes": os.path.getsize(glb_path),
         "blend_bytes": os.path.getsize(blend_path),
     }
