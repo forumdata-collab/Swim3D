@@ -15,12 +15,37 @@ The project breaks down the freestyle stroke cycle into a clean, easy-to-study 3
 
 ---
 
+## Four-Strokes Extension (this fork)
+
+This fork extends upstream Swim3D with the roadmap strokes — **breaststroke, backstroke and butterfly** — plus a reworked freestyle. Each stroke is a loopable 256-frame cycle (4.00 s at 1×, 64 fps sampling), and ships with a teaching frontend that adds per-frame captions, phase ticks and stroke breakdowns.
+
+Open **[`four-strokes.html`](four-strokes.html)** (self-contained page; needs `DecompressionStream` — Chrome / Safari 16.4+).
+
+| File | What it is |
+|---|---|
+| `four-strokes.html` | Self-contained teaching/demo page (model + SDF embedded, printable teaching sheet) |
+| `3D_Assets/Swimmer-four-strokes.blend` | Modified Blender source — LGPL-2.1 corresponding source (918-bone Rigify rig, 171 DEF joints, 41 morphs, 4 actions × 257 keys) |
+| `3D_Assets/swimmer-four-strokes.glb` | Runtime asset — 4 clips (`breast` / `back` / `fly` / `free`), 4.00 s each |
+| `src/` | Frontend source (`app62.js`, `data256.js`, `index-full.html`) |
+| `scripts/` | Build pipeline (joint tracks, Blender headless build, SDF bake, single-file pack, verification) |
+| `textures/` | Tileable skin maps + SDF garment texture |
+| `NOTICE.md` | Dual attribution + full modification list |
+| `PROJECT-README.md` | Detailed project notes (rig, animation, technique audits, frontend) |
+| `README-FOUR-STROKES.md` | Integration and rebuild notes |
+
+Upstream assets (`3D_Assets/Swimmer.blend`, `3D_Assets/swimmer.glb`) are **unchanged**; the extension lives alongside them.
+
+Licensing: upstream code and the modified asset remain **LGPL-2.1** (`LICENSE`, unmodified); the base mesh by **angelaxiotis** stays **CC BY 4.0**. See [`NOTICE.md`](NOTICE.md).
+
+---
+
 ## Features
 
 - Interactive 3D swimmer animation
 - Realistic freestyle stroke cycle
 - Clean visualization for analysis and learning
 - Runs directly in the browser
+- Fork extension: breaststroke, backstroke and butterfly cycles + teaching frontend (`four-strokes.html`)
 - Can be used offline ('Add to Home Screen' in mobile browser, 'Install' button on desktop browsers. See [screenshot](https://github.com/rene78/Swim3D/blob/main/img/pwa.webp))
 
 ---

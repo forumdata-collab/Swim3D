@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蛙式・背式・蝶式・自由式 3D 動作教學</title>
+<style>
+  :root{--ink:#12303f;--muted:#5b7482;--accent:#0b6fa4;--accent2:#e8730c;
+        --card:#ffffff;--line:#d7e5ec;--bg:#eef6fa}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
+       background:var(--bg);color:var(--ink)}
+  header{padding:14px 16px 6px;max-width:1100px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  main{max-width:1100px;margin:0 auto;padding:10px 16px 28px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);
+         border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+  button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+  button:active{transform:translateY(1px)}
+  #stage{position:relative;background:linear-gradient(180deg,#dff1fa 0%,#bfe3f5 55%,#8fcbe9 100%);
+         border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  #gl{display:block;width:100%;height:min(58vh,540px);touch-action:none}
+  #frameTag{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.88);
+            padding:6px 12px;border-radius:999px;font-weight:700;font-size:15px}
+  #hint{position:absolute;bottom:8px;right:12px;color:#2c5a72;font-size:12px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 4px}
+  .controls .spacer{flex:1}
+  #playBtn{background:var(--accent2);color:#fff;border-color:var(--accent2);font-weight:700;min-width:96px}
+  input[type=range]{width:100%;height:44px;accent-color:var(--accent)}
+  .ticks{position:relative;height:44px;margin-top:-8px}
+  .tick{position:absolute;transform:translateX(-50%);min-height:44px;padding:2px 4px;border:none;background:none;color:var(--muted);font-size:12px;line-height:1.15;text-align:center}
+  .tick:first-child{transform:translateX(-6%)}
+  .tick span{display:block;font-size:10px;white-space:nowrap}
+  .tick::before{content:"";display:block;width:2px;height:8px;background:var(--accent);margin:0 auto 1px}
+  #caption{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
+  #caption h2{margin:0 0 6px;font-size:19px}
+  #caption .tip{font-size:16px;line-height:1.55;margin:0 0 8px}
+  #caption .meta{color:var(--muted);font-size:14px;line-height:1.6;margin:0}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:#e8f3f9;border:1px solid var(--line);border-radius:999px;
+        padding:4px 10px;font-size:13px}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+               padding:14px 16px;margin-top:12px}
+  section.card h3{margin:0 0 8px;font-size:16px}
+  section.card ol{margin:0;padding-left:22px;line-height:1.65;font-size:15px}
+  #err{display:none;background:#fdecea;border:1px solid #f2b8b0;color:#8a2015;
+       border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px;white-space:pre-wrap}
+  footer{color:var(--muted);font-size:12px;max-width:1100px;margin:0 auto;padding:0 16px 24px;line-height:1.6}
+  #print-area{display:none}
+  @media print{
+    body{background:#fff}
+    header,main,footer{display:none!important}
+    #print-area{display:block;color:#000;font-size:12px;padding:8px}
+    #print-area h1{font-size:20px}
+    #print-area h2{font-size:16px;margin:18px 0 6px}
+    #print-area table{border-collapse:collapse;width:100%;margin-bottom:8px}
+    #print-area th,#print-area td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+    #print-area ol{line-height:1.6}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>蛙式・背式・蝶式・自由式 3D 動作教學</h1>
+  <p class="sub">每式 256 幀連續動作（8 個關鍵相位刻度可點選，32 個子事件字幕），拖動進度或慢動作播放；可拖動畫面旋轉視角。動作曲線：agy Neon 設計（細緻相位／通道偏移／微諧波）；全 Rigify 版：人物基底延伸自 rene78/Swim3D（LGPL-2.1，底模 CC BY 4.0，見頁尾授權聲明），918骨 Rigify 源檔＋171 DEF 變形骨原始權重、41 個 corrective／肌肉 morph（fine-v2 加前臂/斜方/腹斜/膕繩/腋下/膝）、Nano Banana 肌肉皮膚貼圖＋濕皮膚水珠凝結/肌肉充血/次表面散射/焦散/水下霧化、shader 水面波紋泡沫＋水線浮波＋瓷磚池底、水花氣泡泡沫、推水力線/滾轉軸/骨骼/錯誤對照開關。</p>
+</header>
+<main>
+  <div class="tabs" id="strokeTabs" role="tablist">
+    <button data-stroke="breast" class="on">蛙式</button>
+    <button data-stroke="back">背式</button>
+    <button data-stroke="fly">蝶式</button>
+    <button data-stroke="free">自由式</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <div id="frameTag">載入中…</div>
+    <div id="hint">拖動旋轉・雙指縮放</div>
+  </div>
+
+  <div class="controls">
+    <button id="prevBtn" aria-label="上一幀">◀ 上一幀</button>
+    <button id="playBtn">暫停</button>
+    <button id="nextBtn" aria-label="下一幀">下一幀 ▶</button>
+    <span class="spacer"></span>
+    <span id="speedBtns">
+      <button data-speed="0.25">0.25×</button>
+      <button data-speed="0.5" class="on">0.5× 慢動作</button>
+      <button data-speed="1">1×</button>
+      <button data-speed="2">2×</button>
+    </span>
+  </div>
+  <input type="range" id="scrub" min="0" max="25599" value="0" aria-label="動作進度">
+  <div class="ticks" id="ticks"></div>
+
+  <div class="controls" id="viewBtns">
+    <span style="color:var(--muted);font-size:14px">角度：</span>
+    <button data-view="iso" class="on">斜視</button>
+    <button data-view="side">側面</button>
+    <button data-view="front">正面</button>
+    <button data-view="top">俯視</button>
+    <span class="spacer"></span>
+    <button id="printBtn">列印教學表</button>
+  </div>
+
+  <div class="controls" id="organicBtns">
+    <span style="color:var(--muted);font-size:14px">皮膚層：</span>
+    <button data-opt="wet">濕皮膚・焦散</button>
+    <button data-opt="particles">水花氣泡</button>
+    <span style="color:var(--muted);font-size:14px">輔助線：</span>
+    <button data-opt="guides">推水力線・滾轉軸</button>
+    <button data-opt="skeleton">171骨骨骼</button>
+    <button data-opt="ghost">錯誤對照</button>
+  </div>
+  <p class="sub" id="ghostLabel" style="margin:2px 0 0"></p>
+  <p class="sub" style="margin:2px 0 0">力線：橙＝手、青＝腳，箭頭指向推水反作用力（推進方向），長度隨手腳速度；紫線＝身體滾轉軸；橙色半透明影＝常見錯誤姿勢。</p>
+  <div id="caption">
+    <h2 id="capTitle">—</h2>
+    <p class="tip" id="capTip">—</p>
+    <p class="meta" id="capMeta">—</p>
+    <div class="chips" id="capChips"></div>
+  </div>
+
+  <section class="card">
+    <h3 id="breakTitle">動作拆分</h3>
+    <ol id="breakList"></ol>
+  </section>
+  <section class="card">
+    <h3 id="errTitle">常見錯誤</h3>
+    <ol id="errList"></ol>
+  </section>
+  <section class="card">
+    <h3>整體教學提示</h3>
+    <ol id="tipList"></ol>
+  </section>
+  <div id="err"></div>
+</main>
+<footer>
+  角度定義：肩角 0°＝手臂貼身指向腳、180°＝伸直指向頭前方；肘／膝／髖角 180°＝完全伸直。
+  字幕教學要點及設計角度來自 agy 動作設計表；角度標籤顯示 3D 模型實測值，與設計值有輕微出入。
+  本頁為教學示意，落水練習請在教練指導及安全水域進行。<br>
+  授權聲明：3D swimmer model and freestyle animation based on
+  <a href="https://github.com/rene78/Swim3D">Swim3D</a> by René (rene78),
+  licensed under the <a href="https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html">GNU Lesser General Public License v2.1 (LGPL-2.1)</a>.
+  Base mesh: “Free Base Mesh” by angelaxiotis (<a href="https://skfb.ly/YZ9Z">https://skfb.ly/YZ9Z</a>),
+  licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 (CC BY 4.0)</a>.
+  Modifications (2026-12-31): added breaststroke/backstroke/butterfly and reworked freestyle as
+  256-frame animations, full Rigify DEF rig (171 deform joints, 918-bone source), corrective/muscle morphs (41), muscle/skin textures, fine-v2 wet-skin/water/foam layer, teaching interface.
+  Corresponding source (modified Swimmer.blend and frontend source) is provided with this
+  file’s distribution under LGPL-2.1. No warranty (LGPL-2.1 §§15–16).
+</footer>
+<div id="print-area"></div>
+
+<script src="./data256.js"></script>
+<script src="./model62.js"></script>
+<script src="./bundle62.js"></script>
+</body>
+</html>
