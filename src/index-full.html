@@ -14,13 +14,17 @@
   body{margin:0;font-family:"PingFang TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;
        background:var(--bg);color:var(--ink);line-height:1.6}
   header,main,footer{max-width:1080px;margin:0 auto;padding-left:20px;padding-right:20px}
-  header{padding-top:28px}
-  .eyebrow{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--accent-ink)}
+  header{padding-top:20px}
+  .topbar{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+  .eyebrow{margin:0;flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--accent-ink)}
+  html[lang="en"] .eyebrow{letter-spacing:.03em}
   h1{font-size:30px;line-height:1.25;margin:0 0 8px;letter-spacing:.01em}
+  .h1-sub{display:block;margin-top:4px;font-size:15px;font-weight:600;line-height:1.45;color:var(--muted);letter-spacing:.02em}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .lede{margin:0;max-width:44em;font-size:16px;color:var(--muted)}
   .lede strong{color:var(--ink)}
-  ol.steps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px;padding:0;list-style:none}
-  ol.steps a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;
+  ol.steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px;padding:0;list-style:none}
+  ol.steps a{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 14px;
     border:1px solid var(--ctrl-line);border-radius:999px;background:var(--card);
     color:var(--accent-ink);font-size:14px;font-weight:700;text-decoration:none}
   ol.steps a:hover{border-color:var(--accent)}
@@ -30,10 +34,11 @@
   details.spec summary{display:flex;align-items:center;min-height:44px;cursor:pointer;
     font-size:14px;font-weight:700;color:var(--accent-ink)}
   details.spec p{margin:0 0 8px;max-width:72em;font-size:13.5px;line-height:1.75;color:var(--muted)}
-  main{padding-top:16px;padding-bottom:32px}
+  main{padding-top:12px;padding-bottom:32px}
+  #demo{scroll-margin-top:12px}
   .kicker{margin:0 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.1em;color:var(--accent-ink)}
-  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 12px}
-  #langBtn{position:fixed;top:12px;right:14px;z-index:60;min-height:44px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid var(--ctrl-line);color:var(--accent-ink);font-weight:700;box-shadow:0 2px 10px rgba(16,42,56,.18)}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 10px}
+  #langBtn{flex:0 0 auto;min-height:44px;min-width:64px;padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--ctrl-line);color:var(--accent-ink);font-weight:700}
   html[lang="en"] body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   html[lang="en"] .glabel{flex-basis:8.5em}
   button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--ctrl-line);
@@ -112,11 +117,22 @@
   #print-area{display:none}
   @media (max-width:640px){
     header,main,footer{padding-left:14px;padding-right:14px}
-    header{padding-top:20px}
-    h1{font-size:24px}
-    .tabs{grid-template-columns:repeat(3,1fr)}
-    .tabs button{font-size:15.5px;padding:12px 2px}
-    header{padding-right:96px}
+    header{padding-top:12px}
+    .topbar{margin-bottom:6px}
+    .eyebrow{font-size:12px;letter-spacing:.08em;line-height:1.45}
+    html[lang="en"] .eyebrow{letter-spacing:.02em}
+    #langBtn{min-width:60px;padding:8px 14px}
+    h1{font-size:clamp(21px,6vw,24px);margin-bottom:6px}
+    html[lang="en"] h1{font-size:clamp(19px,5.4vw,21px)}
+    .h1-sub{font-size:13.5px;margin-top:2px}
+    .lede{font-size:15px;line-height:1.55}
+    .lede-more{display:none}
+    main{padding-top:10px}
+    .tabs{grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+    .tabs button{font-size:clamp(11px,3.6vw,14.5px);padding:10px 1px;min-height:44px;white-space:nowrap}
+    html[lang="en"] .tabs{grid-template-columns:repeat(6,1fr)}
+    html[lang="en"] .tabs button{grid-column:span 2;font-size:clamp(12px,3.8vw,13.5px);padding:10px 2px}
+    html[lang="en"] .tabs button:nth-child(4),html[lang="en"] .tabs button:nth-child(5){grid-column:span 3}
     #gl{height:min(52vh,440px)}
     .glabel{flex-basis:100%}
     #caption{padding:16px}
@@ -130,8 +146,10 @@
     .tick::before{display:none}
     .tick span{white-space:normal}
     .group .spacer{display:none}
-    ol.steps{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
-    ol.steps li{flex:0 0 auto}
+    ol.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 0}
+    ol.steps li{min-width:0}
+    ol.steps a{display:flex;width:100%;height:100%;min-height:44px;padding:6px 3px;border-radius:12px;
+      font-size:clamp(11px,3.3vw,12.5px);line-height:1.3;overflow-wrap:break-word}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -156,18 +174,20 @@
 </head>
 <body>
 <header>
-  <button id="langBtn" type="button" aria-label="Switch to English">EN</button>
-  <p class="eyebrow" data-i18n="eyebrow">游泳教練課堂 · 五式 256 幀</p>
-  <h1 data-i18n="h1">蛙式・背式・蝶式・自由式・水下海豚潛泳 3D 動作教學</h1>
-  <p class="lede" data-i18n-html="lede">依課堂順序學習：<strong>先觀看示範，再拆解動作、糾正錯誤，最後按課表練習。</strong>選擇泳式，拖動進度或以慢動作播放，點擊 8 個關鍵相位刻度逐幀觀察；可拖動畫面旋轉視角。</p>
+  <div class="topbar">
+    <p class="eyebrow" data-i18n="eyebrow">游泳教練課堂 · 五式 256 幀</p>
+    <button id="langBtn" type="button" aria-label="Switch to English">EN</button>
+  </div>
+  <h1 data-i18n-html="h1">五式游泳 3D 動作教學<span class="sr-only">：</span><span class="h1-sub">蛙式・背式・蝶式・自由式・水下海豚潛泳</span></h1>
+  <p class="lede" data-i18n-html="lede">依課堂順序：<strong>觀看示範、拆解動作、糾正錯誤、按課表練習。</strong><span class="lede-more">選擇泳式，拖動進度或以慢動作播放，點擊 8 個關鍵相位刻度逐幀觀察；可拖動畫面旋轉視角。</span></p>
   <nav aria-label="課堂順序" data-i18n-aria="navAria"><ol class="steps">
     <li><a href="#demo" data-i18n="step1">1 示範</a></li>
     <li><a href="#breakCard" data-i18n="step2">2 拆解動作</a></li>
     <li><a href="#errCard" data-i18n="step3">3 常見錯誤</a></li>
     <li><a href="#workoutCard" data-i18n="step4">4 自由式課表</a></li>
-    <li><a href="#biomechCard" data-i18n="step5">5 肌群與力學</a></li>
-    <li><a href="#fifthCard" data-i18n="stepFifth">進階 第五泳式</a></li>
-    <li><a href="#recordsCard" data-i18n="stepRecords">世界紀錄前三名</a></li>
+    <li><a href="#biomechCard" data-i18n="step5">5 肌群力學</a></li>
+    <li><a href="#fifthCard" data-i18n="stepFifth">進階第五式</a></li>
+    <li><a href="#recordsCard" data-i18n="stepRecords">世界紀錄</a></li>
     <li><a href="#injuryCard" data-i18n="step6">6 傷患預防</a></li>
   </ol></nav>
 </header>

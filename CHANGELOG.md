@@ -3,6 +3,16 @@
 All notable changes to this fork are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] — 2027-01-01
+
+Top-of-page layout fix: the EN / 中文 switch now sits in a header topbar beside the eyebrow instead of a fixed floating button, and the header/heading spacing is tightened on desktop and mobile.
+
+### Changed
+
+- `index.html`, `five-strokes.html`, `src/index-full.html` — new `.topbar` flex row (eyebrow + `#langBtn`), reduced `header`/`main` top padding, `.h1-sub` subtitle line (headline moved into a visually-compact two-line title, full text kept for screen readers with `.sr-only`), responsive `clamp()` heading sizes, wrapped step links.
+- `src/i18n62.js` — shorter eyebrow / h1 / lede strings for zh-Hant and English, plus new `step5` / `stepFifth` / `stepRecords` labels.
+- `screenshots/mobile-en.png` — refreshed.
+
 ## [2.0.1] — 2027-01-01
 
 Package refresh: repo root `index.html` now serves the five-stroke page (GitHub Pages demo entry), copy refinements and refreshed screenshots.
