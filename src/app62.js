@@ -844,7 +844,7 @@ function updateParticles(dt) {
 // ---------- captions / UI (data256) ----------
 const $ = (id) => document.getElementById(id);
 const BREATH = {
-  breast: { win: [0.44, 0.59], amp: 0.055 }, back: { win: [0.58, 0.82], amp: 0.045 },
+  breast: { win: [0.42, 0.53], amp: 0.055 }, back: { win: [0.58, 0.82], amp: 0.045 },
   fly: { win: [0.44, 0.63], amp: 0.060 }, free: { win: [0.09, 0.25], amp: 0.050 },
   dolphin: { win: [0.90, 1.0], amp: 0.020 },
 };
@@ -885,7 +885,8 @@ function updateCaption(force) {
   $('frameTag').textContent = T().frameTag(STROKE_LABEL[LANG][state.stroke], idx, fr.name);
   $('capTitle').textContent = T().capTitle(STROKE_LABEL[LANG][state.stroke], idx, pct, ev[1], ev[2]);
   $('capTip').textContent = T().capTip(fr.name, fr.tip);
-  $('capMeta').textContent = T().capMeta(fr.breath, fr.pos, fr.pitch, fr.roll, fr.hip);
+  $('capMeta').textContent = T().capMeta(fr.breath, fr.pos, fr.pitch,
+    LANG === 'en' ? String(fr.roll).replace(/左/g, 'L ').replace(/右/g, 'R ') : fr.roll, fr.hip);
   const a = m.angles, fg = m.fingers;
   const en = LANG === 'en';
   const chips = en ? [
@@ -924,7 +925,7 @@ function buildTicks() {
   document.querySelectorAll('#ticks .tick').forEach(b =>
     b.addEventListener('click', () => {
       setPlaying(false);
-      state.t = parseFloat(b.dataset.pct) / 100 * NFRAMES;
+      state.t = Math.ceil(parseFloat(b.dataset.pct) / 100 * NFRAMES);
     }));
 }
 
@@ -1014,7 +1015,12 @@ function workoutHTML(printMode) {
 
 // ---------- detailed breakdown (Gemini standards + leg audit 2027-01-01) ----------
 const BREAKDOWN = {
-  breast: { title: '蛙腳四步拆分：收・翻・蹬・夾（＋滑行）', items: [
+  breast: { title: '蛙式手部四步＋蛙腳四步拆分', items: [
+    '手部總綱（2027-01-01奧運式重建）：外掃抱水→高肘內收→雙肘夾貼肋側、雙手於下巴前合十（掌心相對貼合、指尖向上向前、拇指向上，前臂近平行不交叉，實測肘距約17–19cm、掌距約2cm）→雙手合十高速前推，接近鎖直才翻掌疊掌（右手疊左手、拇指輕扣）入流線，於翻腳前鎖直；吸氣隨胸升低抬頭（下巴出水約22幀），合十前推同步低頭鑽入臂間。',
+    '① 外掃抱水：掌微外旋分過肩至約1.4倍肩寬（實測腕距峰值0.59m），高肘屈曲立起小臂抱水；忌掃寬過1.5倍肩寬、忌肘下沉。',
+    '② 高肘內收：小臂於胸下加速向內抱水，肘高於手（實測肘最高高於腕0.20m）且永不落至肩線之後；雙手向中線收攏準備合十，指尖不交叉、不互穿。',
+    '③ 合十吸氣：肘快速夾貼肋側（肘距收窄至約17–19cm，遠窄於肩寬），雙手於下巴前合十——掌心相對貼合、指尖向上向前、拇指向上貼平食指旁，前臂近平行、絕不交叉成X，不停頓；下巴剛出水面快吸，視線前下，忌仰頭（實測頭俯仰峰值約27°）。',
+    '④ 合十前推：肘保持夾肋，雙手保持合十由下巴前向前推出，指尖由向上漸轉向前，貼水面下高速前推（合十維持至接近鎖直才翻掌疊掌，手指併攏，於翻腳前完成），右手疊左手拇指輕扣入流線；低頭同步鑽入臂間，雙腿同時收回。',
     '節奏總綱：外划時雙腿不動保持流線；內划抱水時開始收腿；雙手前伸過半才翻腳；手臂伸直鎖定後才爆發蹬夾。',
     '① 收腿（約53–70%）：慢收，腳跟向臀部收（不是膝向胸頂），大腿軀幹夾角實測最小約139°，膝距最大0.33m≈0.8倍肩寬（窄膝校準），忌膝外張、忌大腿前頂增阻、腳跟切勿出水。',
     '② 翻腳（約62–72%）：雙手前伸過半才開始勾腳外翻，切勿收腿時就撇開腳趾（實測腳趾外翻角由收腿12°漸增至翻腳完成75°，踝內角最小78°）；膝窄於踝（膝距0.33m、踝距0.69m），腳掌轉到向後向外成蹬面（大腳趾一側低約 3 cm），雙手伸直鎖定的同時剛好完成翻腳；翻得太早鬆腳為常見錯誤。',
@@ -1234,7 +1240,8 @@ const LICENSE_PRINT =
   'and guides, backstroke arm rebuild and slowed playback, freestyle roll-breathing, 6-beat kick ' +
   'recalibrated to diagonal-entry grid plus 2-beat kick clip, biomechanics calibration and original ' +
   'infographics, runtime-derived underwater dolphin kick clip (streamline-locked arms, traveling-wave ' +
-  'trunk/legs, depth profile, breakout), bilingual written Traditional Chinese/English interface, ' +
+  'trunk/legs, depth profile, breakout), breaststroke prayer-hands arm rebuild with thumb fix, ' +
+  'mesh-offset technique compensation, bilingual written Traditional Chinese/English interface, ' +
   'and long-course 50 m world-record top-3 tables. Corresponding source (modified Swimmer.blend and ' +
   'frontend source) is provided with this file\'s distribution under LGPL-2.1. No warranty (LGPL-2.1 §§15–16).</p>';
 function ankleLocal(v) {
@@ -1254,7 +1261,7 @@ function buildPrint() {
     const sd = strokeData(key);
     const kickTxt = key === 'free'
       ? (en ? '6-beat / 2-beat switchable, diagonal heavy beats' : '六拍／二拍可切換，對角重拍')
-      : (en ? sd.kick.beats + ' beats/cycle' : sd.kick.beats + ' 拍／週期');
+      : (en ? sd.kick.beats + (sd.kick.beats === 1 ? ' beat/cycle' : ' beats/cycle') : sd.kick.beats + ' 拍／週期');
     html += `<h2>${STROKE_LABEL[LANG][key]}${en ? ' (kick: ' : '（打腿 '}${kickTxt}${en ? ')' : '）'}</h2>` +
       (en
         ? '<table><tr><th>Phase</th><th>Cycle %</th><th>Stage</th><th>Pitch°</th><th>Roll</th><th>Hip cm</th><th>Head & Breathing</th><th>L Shoulder/Elbow</th><th>R Shoulder/Elbow</th><th>L Hip/Knee/Ankle</th><th>R Hip/Knee/Ankle</th><th>Limb Position</th><th>Teaching Cue</th></tr>'
@@ -1306,8 +1313,13 @@ function setLang(lang, push) {
   LANG = lang === 'en' ? 'en' : 'zh';
   try { localStorage.setItem('swim3d_lang', LANG); } catch (e) {}
   if (push) {
-    const u = new URL(location.href); u.searchParams.set('lang', LANG);
-    history.replaceState(null, '', u);
+    // file:// / content:// (origin 'null', e.g. Android downloads) throws
+    // SecurityError on replaceState with a query string; the language
+    // switch itself must not depend on the URL, so skip silently there.
+    try {
+      const u = new URL(location.href); u.searchParams.set('lang', LANG);
+      history.replaceState(null, '', u);
+    } catch (e) {}
   }
   applyStaticLang();
   renderContent(); renderInfo(); renderTips();
