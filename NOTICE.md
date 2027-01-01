@@ -39,7 +39,8 @@ roadmap items):
   text block). This is the preferred form for modifying the model.
 - `src/` + `scripts/` — frontend source and the full build pipeline
   (joint-track extraction, Blender build, SDF bake, packing).
-- `3D_Assets/swimmer-four-strokes.glb` — exported runtime asset
+- `3D_Assets/swimmer-four-strokes.glb` — exported runtime asset,
+  meshopt-compressed (EXT_meshopt_compression; decode with MeshoptDecoder),
   (asset.copyright carries the dual attribution).
 
 No warranty, to the extent permitted by LGPL-2.1 §§15–16.

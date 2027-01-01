@@ -37,7 +37,7 @@ Open **[`four-strokes.html`](four-strokes.html)** (self-contained page; needs `D
 |---|---|
 | `four-strokes.html` | Self-contained teaching/demo page (model + SDF embedded, printable teaching sheet) |
 | `3D_Assets/Swimmer-four-strokes.blend` | Modified Blender source — LGPL-2.1 corresponding source (918-bone Rigify rig, 171 DEF joints, 41 morphs, 4 actions × 257 keys) |
-| `3D_Assets/swimmer-four-strokes.glb` | Runtime asset — 4 clips (`breast` / `back` / `fly` / `free`), 4.00 s each |
+| `3D_Assets/swimmer-four-strokes.glb` | Runtime asset — 4 clips (`breast` / `back` / `fly` / `free`), 4.00 s each; meshopt-compressed (2.39 MB, needs `MeshoptDecoder`) |
 | `src/` | Frontend source (`app62.js`, `data256.js`, `index-full.html`) |
 | `scripts/` | Build pipeline (joint tracks, Blender headless build, SDF bake, single-file pack, verification) |
 | `textures/` | Tileable skin maps + SDF garment texture |

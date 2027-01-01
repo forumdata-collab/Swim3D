@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follo
 
 - GitHub Pages live demo on the `gh-pages` branch (`four-strokes.html` and the upstream freestyle viewer); the upstream `CNAME` (`swim3d.top`) is removed there.
 - README badges, live demo links and screenshots (`docs/screenshots/`).
+- `3D_Assets/swimmer-four-strokes.glb` compressed with `EXT_meshopt_compression` (5.21 MB → 2.39 MB); loaders need `MeshoptDecoder`. Same 4 clips, 171 bones, 3 skinned meshes, 73,978 triangles as the uncompressed export.
 
 ## [1.0.0] — 2027-01-01
 
