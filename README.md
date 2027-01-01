@@ -93,6 +93,7 @@ dates/venues are in the page (`#recordsCard`) and print sheet.
 
 ```
 five-strokes.html        Single-file teaching page (open this)
+index.html               Same page, GitHub Pages demo entry
 src/                     Frontend source (HTML shell, app, i18n, 256-frame data)
 3D_Assets/               Modified Blender source + exported GLB (LGPL corresponding source)
 textures/                Skin / garment SDF textures

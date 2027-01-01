@@ -3,6 +3,18 @@
 All notable changes to this fork are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — 2027-01-01
+
+Package refresh: repo root `index.html` now serves the five-stroke page (GitHub Pages demo entry), copy refinements and refreshed screenshots.
+
+### Changed
+
+- `index.html` — replaced the upstream freestyle viewer entry with the same five-stroke bilingual page as `five-strokes.html`, so the GitHub Pages root opens the five-stroke demo. Upstream viewer files (`css/`, `js/`, `img/`, `sw.js`) are left in place, and `3D_Assets/Swimmer.blend` / `swimmer.glb` are untouched.
+- `five-strokes.html` — synced with the refreshed source (copy refinements).
+- `README.md`, `README.zh-Hant.md` — document `index.html` as the GitHub Pages demo entry.
+- `src/app62.js`, `src/i18n62.js` — small wording/behaviour fixes.
+- `screenshots/*.png` — refreshed.
+
 ## [2.0.0] — 2027-01-01
 
 Five-stroke release: adds the underwater dolphin kick, a bilingual (English / written Traditional Chinese) interface, world-record tables and professional bilingual documentation.
@@ -57,5 +69,6 @@ First fork release: four-strokes extension on top of upstream Swim3D (`rene78/Sw
 - `LICENSE` (LGPL-2.1, upstream copy).
 - Upstream assets `3D_Assets/Swimmer.blend`, `3D_Assets/swimmer.glb`, and the upstream freestyle viewer (`index.html`, `js/`, `css/`, `img/`).
 
+[2.0.1]: https://github.com/forumdata-collab/Swim3D/releases/tag/v2.0.1
 [2.0.0]: https://github.com/forumdata-collab/Swim3D/releases/tag/v2.0.0
 [1.0.0]: https://github.com/forumdata-collab/Swim3D/releases/tag/v1.0.0

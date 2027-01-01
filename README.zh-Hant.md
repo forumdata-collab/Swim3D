@@ -78,6 +78,7 @@
 
 ```
 five-strokes.html        單一檔案教學頁（開啟此檔）
+index.html               同一頁面，GitHub Pages demo 入口
 src/                     前端源碼（HTML 外殼、主程式、i18n、256 幀數據）
 3D_Assets/               修改版 Blender 源檔 + 匯出 GLB（LGPL 對應源碼）
 textures/                皮膚／服裝 SDF 紋理
